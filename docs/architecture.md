@@ -28,6 +28,8 @@ Each feature lives in `src/modules/<feature>`. `domain` contains types and rules
 
 The shipping policy is owned by the server and exposed at `/api/store-config`. Independently released clients read those values instead of importing server constants. Final prices/totals always come from the server.
 
+Catalog display names and prices may change after a receipt is saved. Retry comparisons use the saved line names/prices with the caller's current normalized item/customer fields, preserving the legacy canonical fingerprint format. This applies to both an initial lookup and a concurrent atomic winner; new orders use the current catalog. Renaming products does not rewrite stored receipts.
+
 ## Persistence and migrations
 
 `openDatabase` selects a discriminated SQLite/PostgreSQL connection from validated environment settings, applies ordered SQL migrations and supplies graceful shutdown. SQLite migrations use a transaction and preserve the original orders/newsletter schema. PostgreSQL migrations use a transaction plus an advisory lock. A `schema_migrations` table prevents repeated application. Migration files are copied into `dist` during the build; the runtime image needs only compiled output and production packages.
