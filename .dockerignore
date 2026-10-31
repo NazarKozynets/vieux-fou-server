@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+coverage
+data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+npm-debug.log*
+docs

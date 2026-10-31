@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS orders (
+  id UUID PRIMARY KEY,
+  request_id UUID NOT NULL UNIQUE,
+  fingerprint TEXT NOT NULL,
+  receipt JSONB NOT NULL,
+  customer JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE IF NOT EXISTS newsletter (
+  email VARCHAR(254) PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL
+);
