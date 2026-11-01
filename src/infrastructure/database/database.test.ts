@@ -29,7 +29,10 @@ describe('real SQLite adapters and migrations', () => {
       if (database.driver !== 'sqlite') throw new Error('Wrong driver');
       try {
         expect(await new SqliteOrdersRepository(database.connection).findByRequest(order.requestId)).toEqual(order);
-        expect(database.connection.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get()?.count).toBe(1);
+        expect(database.connection.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
+          { version: '001_initial.sql' },
+          { version: '002_prepared_fitting.sql' },
+        ]);
       } finally { await database.close(); }
     }
   });
