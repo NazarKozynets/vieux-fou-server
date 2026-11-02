@@ -9,10 +9,22 @@ import { NewsletterController } from './presentation/http/newsletter.controller'
 
 const NEWSLETTER_REPOSITORY = Symbol('NewsletterRepository');
 @Module({
-  imports: [DatabaseModule], controllers: [NewsletterController],
+  imports: [DatabaseModule],
+  controllers: [NewsletterController],
   providers: [
-    { provide: NEWSLETTER_REPOSITORY, inject: [DATABASE], useFactory: (database: DatabaseConnection) => database.driver === 'sqlite' ? new SqliteNewsletterRepository(database.connection) : new PostgresNewsletterRepository(database.pool) },
-    { provide: SubscribeNewsletterUseCase, inject: [NEWSLETTER_REPOSITORY], useFactory: (repository: NewsletterRepository) => new SubscribeNewsletterUseCase(repository) },
+    {
+      provide: NEWSLETTER_REPOSITORY,
+      inject: [DATABASE],
+      useFactory: (database: DatabaseConnection) =>
+        database.driver === 'sqlite'
+          ? new SqliteNewsletterRepository(database.connection)
+          : new PostgresNewsletterRepository(database.pool),
+    },
+    {
+      provide: SubscribeNewsletterUseCase,
+      inject: [NEWSLETTER_REPOSITORY],
+      useFactory: (repository: NewsletterRepository) => new SubscribeNewsletterUseCase(repository),
+    },
   ],
 })
 export class NewsletterModule {}

@@ -7,14 +7,15 @@ services:
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
-      PORT: "3000"
+      PORT: '3000'
       DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
       DATA_DIRECTORY: /app/data
       DATABASE_URL: ${DATABASE_URL:-}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080}
+      WRITE_LIMIT_PER_MINUTE: ${WRITE_LIMIT_PER_MINUTE:-120}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
     ports:
-      - "127.0.0.1:${API_PORT:-3000}:3000"
+      - '127.0.0.1:${API_PORT:-3000}:3000'
     volumes:
       - sqlite-data:/app/data
     depends_on:
@@ -32,11 +33,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_compose_password}
       POSTGRES_DB: ${POSTGRES_DB:-vieux_fou}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10

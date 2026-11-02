@@ -1,9 +1,16 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { NewsletterRepository } from '../application/newsletter-repository';
 
 export class SqliteNewsletterRepository implements NewsletterRepository {
-  constructor(private readonly database: DatabaseSync) {}
+  private readonly insert: StatementSync;
+
+  constructor(database: DatabaseSync) {
+    this.insert = database.prepare(
+      'INSERT INTO newsletter (email, created_at) VALUES (?, ?) ON CONFLICT(email) DO NOTHING',
+    );
+  }
+
   async subscribe(email: string, createdAt: string) {
-    this.database.prepare('INSERT INTO newsletter (email, created_at) VALUES (?, ?) ON CONFLICT(email) DO NOTHING').run(email, createdAt);
+    this.insert.run(email, createdAt);
   }
 }

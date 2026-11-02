@@ -1,5 +1,15 @@
 import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiPayloadTooLargeResponse,
+} from '@nestjs/swagger';
 import { CreateOrderUseCase } from '../../application/create-order';
 import { storeConfig } from '../../domain/shipping-policy';
 import { CreateOrderRequestDto } from './create-order.dto';
@@ -16,10 +26,16 @@ export class OrdersController {
   @ApiBadRequestResponse({ type: HttpErrorResponseDto })
   @ApiConflictResponse({ type: HttpErrorResponseDto })
   @ApiNotFoundResponse({ type: HttpErrorResponseDto })
-  create(@Body() body: CreateOrderRequestDto) { return this.createOrder.execute(body); }
+  @ApiTooManyRequestsResponse({ type: HttpErrorResponseDto })
+  @ApiPayloadTooLargeResponse({ type: HttpErrorResponseDto })
+  create(@Body() body: CreateOrderRequestDto): Promise<OrderReceiptResponseDto> {
+    return this.createOrder.execute(body);
+  }
 
   @Get('store-config')
   @ApiOperation({ operationId: 'getStoreConfig' })
   @ApiOkResponse({ type: StoreConfigResponseDto })
-  config() { return storeConfig; }
+  config(): StoreConfigResponseDto {
+    return storeConfig;
+  }
 }

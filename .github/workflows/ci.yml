@@ -27,12 +27,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:architecture
       - run: npm test
       - run: npm run build
       - run: npm run openapi:check
       - run: npm run test:smoke
+      - run: npm run test:admission
+      - run: npm run test:reception
       - name: Build container locally in the runner
         run: docker build --tag vieux-fou-server:ci .
 

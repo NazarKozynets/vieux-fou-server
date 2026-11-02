@@ -5,4 +5,7 @@ async function main() {
   await app.listen(config.port, config.host);
   console.log(`Vieux Fou API: http://${config.host}:${config.port}/api/health`);
 }
-void main().catch(() => { console.error('API startup failed. Check environment and database connectivity.'); process.exitCode = 1; });
+void main().catch(() => {
+  console.error('API startup failed. Check environment and database connectivity.');
+  process.exitCode = 1;
+});

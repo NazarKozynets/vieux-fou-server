@@ -7,12 +7,18 @@ export const DATABASE = Symbol('Database');
 @Injectable()
 class DatabaseLifecycle implements OnApplicationShutdown {
   constructor(@Inject(DATABASE) private readonly database: DatabaseConnection) {}
-  async onApplicationShutdown() { await this.database.close(); }
+  async onApplicationShutdown() {
+    await this.database.close();
+  }
 }
 @Module({
   imports: [RuntimeConfigModule],
   providers: [
-    { provide: DATABASE, inject: [RUNTIME_CONFIG], useFactory: (config: RuntimeConfig) => openDatabase(config.database) },
+    {
+      provide: DATABASE,
+      inject: [RUNTIME_CONFIG],
+      useFactory: (config: RuntimeConfig) => openDatabase(config.database),
+    },
     DatabaseLifecycle,
   ],
   exports: [DATABASE],

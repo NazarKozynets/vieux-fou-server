@@ -5,5 +5,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { NewsletterModule } from './modules/newsletter/newsletter.module';
 import { HealthModule } from './modules/health/health.module';
 
-@Module({ imports: [RuntimeConfigModule, CatalogModule, OrdersModule, NewsletterModule, HealthModule] })
+@Module({
+  imports: [RuntimeConfigModule, CatalogModule, OrdersModule, NewsletterModule, HealthModule],
+})
 export class AppModule {}

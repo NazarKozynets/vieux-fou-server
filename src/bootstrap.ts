@@ -7,18 +7,40 @@ import { AppModule } from './app.module';
 import { RUNTIME_CONFIG } from './infrastructure/config/runtime-config.module';
 import type { RuntimeConfig } from './infrastructure/config/runtime-config';
 import { BusinessErrorFilter } from './presentation/http/business-error.filter';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Server } from 'node:http';
+import { writeLimiter } from './infrastructure/http/write-limiter';
 
 export async function createApplication() {
-  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['error', 'warn'],
+    abortOnError: false,
+  });
   const config = app.get<RuntimeConfig>(RUNTIME_CONFIG);
   app.setGlobalPrefix('api');
   app.use(helmet());
   app.enableCors({ origin: config.corsOrigins });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useBodyParser('json', { limit: '16kb' });
+  app.use(['/api/orders', '/api/newsletter'], writeLimiter(config.writeLimitPerMinute));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
   app.useGlobalFilters(new BusinessErrorFilter());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder()
-    .setTitle('Vieux Fou Store API').setDescription('Catalog and demo checkout. No payment is collected.').setVersion('1.0.0').build());
-  SwaggerModule.setup('api/docs', app, document, { ui: false, jsonDocumentUrl: '/api/openapi.json' });
+  const document = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder()
+      .setTitle('Vieux Fou Store API')
+      .setDescription('Catalog and demo checkout. No payment is collected.')
+      .setVersion('1.0.0')
+      .build(),
+  );
+  SwaggerModule.setup('api/docs', app, document, {
+    ui: false,
+    jsonDocumentUrl: '/api/openapi.json',
+  });
   app.enableShutdownHooks();
+  const server: Server = app.getHttpServer();
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
   return { app, config, document };
 }

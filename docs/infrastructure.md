@@ -16,7 +16,7 @@ npm start
 
 The host scripts load `.env`. The default API address is `http://127.0.0.1:3000`; `GET /api/health` returns `{"status":"ok"}`. `HOST` and `PORT` control the listener. Startup also applies the selected database's migrations, so `db:migrate` is useful for running them explicitly before starting the API.
 
-SQLite is the default driver. `DATA_DIRECTORY=./data` stores `vieux-fou.sqlite` outside public files. For a host PostgreSQL instance, set `DATABASE_DRIVER=postgres`, provide `DATABASE_URL` with that instance's host/credentials/database, then run the same migration and startup commands. `DB_POOL_SIZE` defaults to 10. `CORS_ORIGINS` is a comma-separated allowlist; its local defaults cover Vite at port 5173 and Nginx at port 8080.
+SQLite is the default driver. `DATA_DIRECTORY=./data` stores `vieux-fou.sqlite` outside public files. For a host PostgreSQL instance, set `DATABASE_DRIVER=postgres`, provide `DATABASE_URL` with that instance's host/credentials/database, then run the same migration and startup commands. `DB_POOL_SIZE` defaults to 10. `CORS_ORIGINS` is a comma-separated allowlist; its local defaults cover http://localhost:3001 and http://127.0.0.1:3001. The storefront proxies /api to this internal server.
 
 ## Run the API container with SQLite
 
@@ -76,7 +76,7 @@ Adjust the dump user/database when using different local values. Keep databases,
 
 ## Both repositories together
 
-The optional parent `compose.yaml` assumes sibling `client/` and `server/` checkouts. From their parent directory, run `docker compose up --build -d`. It serves the client at `http://127.0.0.1:8080`, proxies `/api` to `http://server:3000`, and gives the API a separate SQLite volume under the `vieux-fou-local` Compose project.
+The optional parent `compose.yaml` assumes sibling `client/` and `server/` checkouts. From their parent directory, run `docker compose up --build -d`. It serves the client at `http://127.0.0.1:3001` by default, proxies `/api` to `http://server:3000`, and gives the API a separate SQLite volume under the `vieux-fou-local` Compose project.
 
 To use PostgreSQL in the combined stack, first configure the server's `.env` as above, then run from the parent directory:
 
@@ -91,4 +91,4 @@ Run one stack at a time when using the default host ports. Each repository's own
 
 `.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and manual dispatch. It installs with `npm ci`, runs lint, types, architecture checks, unit/SQLite tests, OpenAPI consistency, build and HTTP smoke tests, and builds the Docker image without pushing it. A separate job tests PostgreSQL 17. The workflow has only `contents: read` permission and needs no configured secrets. Action major versions were checked against the official [checkout](https://github.com/actions/checkout) and [setup-node](https://github.com/actions/setup-node) READMEs.
 
-Local preparation verified the standalone and combined Compose models, including both SQLite and PostgreSQL profile settings. Docker's Linux daemon was unavailable, so image builds, container healthchecks, Nginx proxy behavior, and real PostgreSQL execution were not run locally. GitHub Actions has not been executed by preparing this template.
+The original template preparation verified Compose models while the Linux Docker daemon was unavailable. The 2026-11-02 [quality review](quality-review-2026-11-02.md) subsequently built both images, exercised real Nginx/API/container behavior and ran PostgreSQL 17 integration tests locally. GitHub Actions itself was not dispatched and no image was published. CI now also checks formatting, write admission and real incomplete-request reception.

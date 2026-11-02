@@ -14,8 +14,7 @@ export const products: Product[] = [
     colorHex: '#20201f',
     image: '/images/clo/tee-noir-front.webp',
     images: ['/images/clo/tee-noir-front.webp', '/images/clo/tee-noir-back.webp'],
-    description:
-      'Футболка с логотипом спереди и надписью Vieux Fou на спине.',
+    description: 'Футболка с логотипом спереди и надписью Vieux Fou на спине.',
     composition: sampleComposition,
     fit: 'Прилегающий прямой силуэт. Изображения показывают авторский образец; финальные мерки будут уточнены.',
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
@@ -30,8 +29,7 @@ export const products: Product[] = [
     colorHex: '#eeede7',
     image: '/images/clo/tee-blanc-front.webp',
     images: ['/images/clo/tee-blanc-front.webp', '/images/clo/tee-blanc-back.webp'],
-    description:
-      'Белая футболка с чёрным логотипом спереди и надписью на спине.',
+    description: 'Белая футболка с чёрным логотипом спереди и надписью на спине.',
     composition: sampleComposition,
     fit: 'Прилегающий прямой силуэт. Выбирайте привычный размер; мерки образца предварительные.',
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
@@ -62,8 +60,7 @@ export const products: Product[] = [
     colorHex: '#ece8d5',
     image: '/images/clo/maille-monogram-front.webp',
     images: ['/images/clo/maille-monogram-front.webp', '/images/clo/maille-monogram-back.webp'],
-    description:
-      'Свитер прямого кроя с круглой горловиной и бордовым логотипом по центру.',
+    description: 'Свитер прямого кроя с круглой горловиной и бордовым логотипом по центру.',
     composition: sampleComposition,
     fit: 'Расслабленный прямой крой, округлая горловина. Точные размеры будут добавлены после утверждения образца.',
     sizes: ['S', 'M', 'L', 'XL'],

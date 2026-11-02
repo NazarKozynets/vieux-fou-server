@@ -9,7 +9,11 @@ export const CATALOG_READER = Symbol('CatalogReader');
   controllers: [CatalogController],
   providers: [
     { provide: CATALOG_READER, useClass: StaticCatalogRepository },
-    { provide: GetCatalogUseCase, inject: [CATALOG_READER], useFactory: (catalog: CatalogReader) => new GetCatalogUseCase(catalog) },
+    {
+      provide: GetCatalogUseCase,
+      inject: [CATALOG_READER],
+      useFactory: (catalog: CatalogReader) => new GetCatalogUseCase(catalog),
+    },
   ],
   exports: [CATALOG_READER],
 })

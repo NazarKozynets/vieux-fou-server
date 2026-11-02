@@ -6,17 +6,24 @@
     "node": ">=24.0.0 <25"
   },
   "scripts": {
-    "dev": "tsc-watch --onSuccess \"node scripts/dev-start.mjs\"",
+    "dev": "npm run start:dev",
+    "start:dev": "tsc-watch --onSuccess \"node scripts/dev-start.mjs\"",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-migrations.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "check:architecture": "depcruise --config .dependency-cruiser.cjs src",
     "openapi:export": "node scripts/export-openapi.mjs",
     "openapi:check": "node scripts/export-openapi.mjs --check",
     "test:smoke": "node scripts/smoke-test.mjs",
     "test:postgres": "node scripts/test-postgres.mjs",
+    "test:postgres:local": "node scripts/test-postgres-local.mjs",
+    "test:admission": "node scripts/admission-smoke.mjs",
+    "test:reception": "node scripts/reception-smoke.mjs",
+    "test:load": "node scripts/load-test.mjs",
     "db:migrate": "node --env-file-if-exists=.env dist/infrastructure/database/migrate-cli.js"
   },
   "dependencies": {
@@ -39,6 +46,7 @@
     "dependency-cruiser": "^18.7.0",
     "eslint": "^10.14.0",
     "globals": "^16.5.0",
+    "prettier": "^3.9.10",
     "tsc-watch": "^7.1.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.1",

@@ -9,7 +9,7 @@ describe('prepared avatar selection', () => {
   ];
   it('chooses nearest height before body circumferences without mutating profiles', () => {
     expect(nearestProfile(profiles, { height: 177, chest: 100, waist: 88 })?.id).toBe('c');
-    expect(profiles.map(p => p.id)).toEqual(['a', 'b', 'c']);
+    expect(profiles.map((p) => p.id)).toEqual(['a', 'b', 'c']);
   });
   it('uses chest and waist within the chosen height', () => {
     expect(nearestProfile(profiles, { height: 178, chest: 110, waist: 102 })?.id).toBe('b');

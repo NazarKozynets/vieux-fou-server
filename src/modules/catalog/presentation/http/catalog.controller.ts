@@ -11,11 +11,15 @@ export class CatalogController {
   @Get()
   @ApiOperation({ operationId: 'listProducts' })
   @ApiOkResponse({ type: ProductResponseDto, isArray: true })
-  list() { return this.catalog.list(); }
+  list(): Promise<ProductResponseDto[]> {
+    return this.catalog.list();
+  }
 
   @Get(':slug')
   @ApiOperation({ operationId: 'getProduct' })
   @ApiOkResponse({ type: ProductResponseDto })
   @ApiNotFoundResponse({ type: HttpErrorResponseDto })
-  find(@Param('slug') slug: string) { return this.catalog.bySlug(slug); }
+  find(@Param('slug') slug: string): Promise<ProductResponseDto> {
+    return this.catalog.bySlug(slug);
+  }
 }

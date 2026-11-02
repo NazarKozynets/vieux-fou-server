@@ -12,10 +12,23 @@ import { OrdersController } from './presentation/http/orders.controller';
 
 const ORDERS_REPOSITORY = Symbol('OrdersRepository');
 @Module({
-  imports: [CatalogModule, DatabaseModule], controllers: [OrdersController],
+  imports: [CatalogModule, DatabaseModule],
+  controllers: [OrdersController],
   providers: [
-    { provide: ORDERS_REPOSITORY, inject: [DATABASE], useFactory: (database: DatabaseConnection) => database.driver === 'sqlite' ? new SqliteOrdersRepository(database.connection) : new PostgresOrdersRepository(database.pool) },
-    { provide: CreateOrderUseCase, inject: [CATALOG_READER, ORDERS_REPOSITORY], useFactory: (catalog: CatalogReader, orders: OrdersRepository) => new CreateOrderUseCase(catalog, orders, new CryptoOrderIdentity()) },
+    {
+      provide: ORDERS_REPOSITORY,
+      inject: [DATABASE],
+      useFactory: (database: DatabaseConnection) =>
+        database.driver === 'sqlite'
+          ? new SqliteOrdersRepository(database.connection)
+          : new PostgresOrdersRepository(database.pool),
+    },
+    {
+      provide: CreateOrderUseCase,
+      inject: [CATALOG_READER, ORDERS_REPOSITORY],
+      useFactory: (catalog: CatalogReader, orders: OrdersRepository) =>
+        new CreateOrderUseCase(catalog, orders, new CryptoOrderIdentity()),
+    },
   ],
 })
 export class OrdersModule {}

@@ -11,8 +11,12 @@ import type { FittingJob } from '../domain/try-on';
 const directories: string[] = [];
 const databases: DatabaseConnection[] = [];
 afterEach(async () => {
-  for (const db of databases.splice(0)) await db.close();
-  for (const dir of directories.splice(0)) await rm(dir, { recursive: true, force: true });
+  for (const db of databases.splice(0)) {
+    await db.close();
+  }
+  for (const dir of directories.splice(0)) {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 async function setup() {
   const directory = await mkdtemp(join(tmpdir(), 'vf-fitting-'));
@@ -23,10 +27,28 @@ async function setup() {
 }
 function job(fingerprint = 'revision1'): FittingJob {
   return {
-    id: fingerprint + '-job', fingerprint, productId: products[0].id, slug: products[0].slug,
-    profile: { id: '178-40', height: 178, chest: 100, waist: 88, hips: 102, avatarFile: 'avatar.avt', measurementFile: 'measures.csv', verified: true },
-    variant: { size: 'M', project: 'shirt.zprj', material: 'cotton', colors: [{ id: 'black', label: 'Чёрный', index: 0 }] },
-    directory: 'source', createdAt: new Date().toISOString(),
+    id: fingerprint + '-job',
+    fingerprint,
+    productId: products[0].id,
+    slug: products[0].slug,
+    profile: {
+      id: '178-40',
+      height: 178,
+      chest: 100,
+      waist: 88,
+      hips: 102,
+      avatarFile: 'avatar.avt',
+      measurementFile: 'measures.csv',
+      verified: true,
+    },
+    variant: {
+      size: 'M',
+      project: 'shirt.zprj',
+      material: 'cotton',
+      colors: [{ id: 'black', label: 'Чёрный', index: 0 }],
+    },
+    directory: 'source',
+    createdAt: new Date().toISOString(),
   };
 }
 
@@ -45,7 +67,9 @@ describe('durable prepared fitting queue', () => {
     await store.importOnce('revision1', products[0], [job()]);
     await store.importOnce('revision1', { ...products[0], name: 'Must not replace' }, [job()]);
     expect(await new FittingStore(db).jobs()).toHaveLength(1);
-    expect((await new DatabaseCatalogRepository(db).findById(products[0].id))?.name).toBe(products[0].name);
+    expect((await new DatabaseCatalogRepository(db).findById(products[0].id))?.name).toBe(
+      products[0].name,
+    );
   });
   it('leases only one job and rejects late results after recovery', async () => {
     const { store } = await setup();
@@ -69,17 +93,32 @@ describe('durable prepared fitting queue', () => {
     expect((await store.jobs())[0].status).toBe('failed');
     await store.retryFailed();
     await store.claim('two', 3000, 4000);
-    await expect(store.complete('revision1-job', 'two', [{ color: 'black', label: 'Чёрный', angles: [{ angle: 0, url: '/one.webp' }] }])).rejects.toThrow('eight');
+    await expect(
+      store.complete('revision1-job', 'two', [
+        { color: 'black', label: 'Чёрный', angles: [{ angle: 0, url: '/one.webp' }] },
+      ]),
+    ).rejects.toThrow('eight');
     expect(await store.previews(products[0].id, 'M')).toEqual([]);
-    const angles = Array.from({ length: 8 }, (_, i) => ({ angle: i * 45, url: `/api/try-on/media/revision1/${i}.webp` }));
-    expect(await store.complete('revision1-job', 'two', [{ color: 'black', label: 'Чёрный', angles }])).toBe(true);
+    const angles = Array.from({ length: 8 }, (_, i) => ({
+      angle: i * 45,
+      url: `/api/try-on/media/revision1/${i}.webp`,
+    }));
+    expect(
+      await store.complete('revision1-job', 'two', [{ color: 'black', label: 'Чёрный', angles }]),
+    ).toBe(true);
     expect(await store.previews(products[0].id, 'M')).toHaveLength(1);
   });
   it('keeps a ready revision while its replacement is queued and ignores older completion', async () => {
     const { store } = await setup();
     await store.importOnce('revision1', products[0], [job()]);
     await store.claim('one', 0, 1000);
-    const views = [{ color: 'black', label: 'Чёрный', angles: Array.from({ length: 8 }, (_, i) => ({ angle: i * 45, url: `/v1/${i}.webp` })) }];
+    const views = [
+      {
+        color: 'black',
+        label: 'Чёрный',
+        angles: Array.from({ length: 8 }, (_, i) => ({ angle: i * 45, url: `/v1/${i}.webp` })),
+      },
+    ];
     await store.complete('revision1-job', 'one', views);
     await store.importOnce('revision2', products[0], [job('revision2')]);
     expect((await store.previews(products[0].id, 'M'))[0].revision).toBe('revision1');
