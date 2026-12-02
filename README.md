@@ -1,5 +1,7 @@
 # Vieux Fou server
 
+Active development: `codex/main-site` (shop). 3D fitting is deferred on `feat/prepared-try-on`; see [branch and recovery guide](docs/main-site-branches.md).
+
 Development references: [rules](AGENTS.md), [module ownership and checks](docs/development.md), [security model](SECURITY.md), [quality review](docs/quality-review-2026-11-02.md) and [roadmap](docs/roadmap.md).
 
 Independent NestJS + TypeScript API. Requires Node.js 24, npm and PostgreSQL 17. PostgreSQL is the only runtime database. This repository installs, tests and builds without the client or a parent workspace.
