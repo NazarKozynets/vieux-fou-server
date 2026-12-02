@@ -1,12 +1,10 @@
+import { testDatabase } from './lib/test-database.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-const directory = await mkdtemp(join(tmpdir(), 'vf-admission-'));
-process.env.DATABASE_DRIVER = 'sqlite';
-process.env.DATA_DIRECTORY = directory;
+const target = await testDatabase();
+process.env.DATABASE_DRIVER = 'postgres';
+process.env.DATABASE_URL = target.url;
 process.env.WRITE_LIMIT_PER_MINUTE = '2';
 const { createApplication } = createRequire(import.meta.url)('../dist/bootstrap.js');
 let app;
@@ -41,5 +39,5 @@ try {
   if (app) {
     await app.close();
   }
-  await rm(directory, { recursive: true, force: true });
+  await target.close();
 }

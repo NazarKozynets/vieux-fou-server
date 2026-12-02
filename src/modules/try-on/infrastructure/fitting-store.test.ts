@@ -1,6 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { testDatabase, type TestDatabase } from '../../../../scripts/lib/test-database.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase, type DatabaseConnection } from '../../../infrastructure/database/database';
 import { FittingStore } from './fitting-store';
@@ -8,22 +6,22 @@ import { DatabaseCatalogRepository } from '../../catalog/infrastructure/database
 import { products } from '../../catalog/infrastructure/products';
 import type { FittingJob } from '../domain/try-on';
 
-const directories: string[] = [];
+const targets: TestDatabase[] = [];
 const databases: DatabaseConnection[] = [];
 afterEach(async () => {
   for (const db of databases.splice(0)) {
     await db.close();
   }
-  for (const dir of directories.splice(0)) {
-    await rm(dir, { recursive: true, force: true });
+  for (const target of targets.splice(0)) {
+    await target.close();
   }
 });
 async function setup() {
-  const directory = await mkdtemp(join(tmpdir(), 'vf-fitting-'));
-  directories.push(directory);
-  const db = await openDatabase({ driver: 'sqlite', directory });
+  const target = await testDatabase();
+  targets.push(target);
+  const db = await openDatabase({ url: target.url, poolSize: 4 });
   databases.push(db);
-  return { db, store: new FittingStore(db), directory };
+  return { db, store: new FittingStore(db) };
 }
 function job(fingerprint = 'revision1'): FittingJob {
   return {
@@ -53,6 +51,15 @@ function job(fingerprint = 'revision1'): FittingJob {
 }
 
 describe('durable prepared fitting queue', () => {
+  it('preserves an imported catalog slug even when its ID differs from the seed', async () => {
+    const { db } = await setup();
+    const catalog = new DatabaseCatalogRepository(db);
+    const imported = { ...products[0], id: 'imported-id' };
+    await catalog.seed([imported]);
+    await catalog.seed(products);
+    expect(await catalog.findBySlug(imported.slug)).toEqual(imported);
+    expect(await catalog.list()).toHaveLength(products.length);
+  });
   it('seeds existing catalog without overwriting an imported change', async () => {
     const { db, store } = await setup();
     const catalog = new DatabaseCatalogRepository(db);

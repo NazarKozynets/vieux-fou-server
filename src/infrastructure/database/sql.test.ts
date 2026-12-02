@@ -1,13 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { testDatabase } from '../../../scripts/lib/test-database.mjs';
 import { expect, it } from 'vitest';
 import { openDatabase } from './database';
 import { Sql } from './sql';
 
 it('rolls back earlier batch writes when a later statement fails and releases the transaction', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vf-batch-rollback-'));
-  const database = await openDatabase({ driver: 'sqlite', directory });
+  const target = await testDatabase();
+  const database = await openDatabase({ url: target.url, poolSize: 2 });
   try {
     const sql = new Sql(database);
     await expect(
@@ -28,6 +26,6 @@ it('rolls back earlier batch writes when a later statement fails and releases th
     ]);
   } finally {
     await database.close();
-    rmSync(directory, { recursive: true, force: true });
+    await target.close();
   }
 });

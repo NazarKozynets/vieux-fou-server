@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -9,6 +9,7 @@ import {
   IsIn,
   IsInt,
   IsObject,
+  IsOptional,
   IsString,
   IsUUID,
   Length,
@@ -20,6 +21,8 @@ import {
 } from 'class-validator';
 import type { CartItem, CreateOrderInput, Customer } from '../../domain/order';
 import type { Size } from '../../../catalog/domain/product';
+import type { DeliverySelection } from '../../../delivery/domain/delivery';
+import type { PaymentProvider } from '../../../payments/domain/payment';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -70,7 +73,45 @@ export class CartItemRequestDto implements CartItem {
   @Max(10)
   quantity!: number;
 }
+export class OrderDeliveryRequestDto implements DeliverySelection {
+  @ApiProperty({ enum: ['UA'] })
+  @IsIn(['UA'])
+  country!: 'UA';
+
+  @ApiProperty({ enum: ['nova_poshta', 'ukrposhta'] })
+  @IsIn(['nova_poshta', 'ukrposhta'])
+  carrier!: DeliverySelection['carrier'];
+
+  @ApiProperty({ minLength: 1, maxLength: 200 })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 200)
+  cityId!: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 100 })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 100)
+  branchId!: string;
+}
+
 export class CreateOrderRequestDto implements CreateOrderInput {
+  @ApiPropertyOptional({
+    enum: ['monobank', 'liqpay', 'cod'],
+    description:
+      'Required together with delivery for purchase checkout; omitted only for legacy demo requests.',
+  })
+  @IsOptional()
+  @IsIn(['monobank', 'liqpay', 'cod'])
+  paymentMethod?: PaymentProvider;
+
+  @ApiPropertyOptional({ type: OrderDeliveryRequestDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => OrderDeliveryRequestDto)
+  delivery?: OrderDeliveryRequestDto;
+
   @ApiProperty({ type: CustomerRequestDto })
   @IsDefined()
   @IsObject()

@@ -7,13 +7,9 @@ flowchart LR
   HTTP[HTTP controllers and DTO validation] --> UseCases[Application use cases]
   UseCases --> Rules[Plain domain types and policies]
   UseCases --> Ports[Async application ports]
-  SQLite[SQLite adapters] -. implement .-> Ports
   PG[PostgreSQL adapters] -. implement .-> Ports
-  Static[Static catalog adapter] -. implement .-> Ports
   Nest[Nest module composition] --> UseCases
-  Nest --> SQLite
   Nest --> PG
-  Nest --> Static
 ```
 
 Each feature lives in `src/modules/<feature>`. `domain` contains types and rules; `application` contains use cases and ports; `infrastructure` implements those ports; `presentation/http` owns Nest controllers, validation and Swagger DTOs. The `<feature>.module.ts` file wires the outer adapters to plain use-case constructors. Shared errors are in `src/shared/domain`; infrastructure for configuration, connections and migrations is outside the core.
@@ -24,7 +20,7 @@ Each feature lives in `src/modules/<feature>`. `domain` contains types and rules
 
 `CreateOrderUseCase` reads authoritative catalog facts through a narrow async port. Domain policy merges variants, rejects unavailable sizes/invalid quantities, and calculates shipping. The use case normalizes customer fields and uses an injected identity implementation for UUIDs/fingerprints. The existing canonical fingerprint shape is retained so persisted SQLite requests can be retried after the refactor.
 
-`OrdersRepository.saveOnce` must atomically insert the complete order or return the already saved winner for that request ID. Both adapters implement this with a unique constraint and `ON CONFLICT(request_id) DO NOTHING`. The application compares fingerprints on both the initial lookup and the atomic winner. A retry returns the same receipt; changed content returns a conflict; a persistence failure never returns a successful receipt. Receipts omit customer contact/address information. Checkout is explicitly a demo and collects no payment.
+`OrdersRepository.saveOnce` must atomically insert the complete order or return the already saved winner for that request ID. The PostgreSQL adapter implements this with a unique constraint and `ON CONFLICT(request_id) DO NOTHING`. The application compares fingerprints on both the initial lookup and the atomic winner. A retry returns the same receipt; changed content returns a conflict; a persistence failure never returns a successful receipt. Receipts omit customer contact/address information. New checkout orders save payment and verified delivery snapshots with status `placed`; only the payments module owns bank-confirmed paid state. Legacy requests without checkout fields remain demo-compatible.
 
 The shipping policy is owned by the server and exposed at `/api/store-config`. Independently released clients read those values instead of importing server constants. Final prices/totals always come from the server.
 
@@ -32,14 +28,47 @@ Catalog display names and prices may change after a receipt is saved. Retry comp
 
 ## Persistence and migrations
 
-`openDatabase` selects a discriminated SQLite/PostgreSQL connection from validated environment settings, applies ordered SQL migrations and supplies graceful shutdown. SQLite migrations use a transaction and preserve the original orders/newsletter schema. PostgreSQL migrations use a transaction plus an advisory lock. A `schema_migrations` table prevents repeated application. Migration files are copied into `dist` during the build; the runtime image needs only compiled output and production packages.
+`openDatabase` opens one bounded PostgreSQL pool from explicit PostgreSQL connection settings, applies
+ordered SQL migrations in a transaction protected by an advisory lock, and owns
+graceful shutdown. `schema_migrations` prevents repeated application. The clean
+build copies SQL migrations into `dist`; runtime does not import `node:sqlite`.
+`DB_POOL_SIZE` defaults to 10 per API process, not per module.
 
-Use `DATABASE_DRIVER=postgres` plus `DATABASE_URL` to select the PostgreSQL adapters; use cases do not change. PostgreSQL uses parameterized queries, transactional migrations and a separate real-database CI job. The 2026-11-02 review also ran real PostgreSQL 17 locally in a disposable Docker container: concurrent winners, restart/retry, migration replay and batch rollback passed. See [development](development.md) for reproducing this without using working store data.
+`CatalogModule` registers `DatabaseCatalogRepository` and seeds the four sample
+products with `ON CONFLICT DO NOTHING` (both ID and slug uniqueness). Existing imported product facts survive
+restarts. `StaticCatalogRepository` remains a pure test fixture, not a runtime
+provider. Catalog, order and newsletter adapters share the same pool through
+`DatabaseModule`. Use cases and HTTP contracts remain independent of storage.
 
-The catalog currently uses `StaticCatalogRepository` with the existing four CLO sample products. To connect a database-backed catalog, implement `CatalogReader` and change its provider in `CatalogModule`; do not add database imports to use cases. To add a feature, follow the same four small layers only where they carry behavior. Health needs only HTTP presentation and module composition.
+Tests, OpenAPI generation, HTTP checks and load scenarios use PostgreSQL and
+random disposable schemas. Legacy SQLite data can be copied once with the explicit
+read-only [migration tool](postgresql-migration.md); saved fingerprints and receipts
+are preserved. New migrations must be additive, rather than rewriting applied SQL.
+
+Prepared fitting tables remain compatible with their server-side repositories;
+lease selection uses `FOR UPDATE SKIP LOCKED`. The separate local preparation
+service is outside this migration and is not a dependency of the API.
 
 ## Errors and contracts
 
 Business errors carry framework-free codes; the HTTP filter maps them to 400/404/409. DTOs own transport validation and reject unknown fields. Unexpected infrastructure exceptions remain server failures. There is no public order-list/customer-data endpoint.
 
 Swagger is generated from the real production module graph. `openapi:check` compares that document to the committed snapshot. `test:smoke` checks that the live HTTP document matches the snapshot too. Client contract upgrades are explicit file transfers between repositories, followed by offline generation and review; no shared package couples their release cycles.
+
+## Payments and delivery
+
+[Checkout design](checkout-design.md) defines the order/payment/directory boundaries.
+Orders export a narrow payable-order reader, excluding customer data and demo
+orders. Payments consume it and own `checkout_payments`; no payment controller
+reads orders or database handles directly. Delivery exports an authoritative
+selection resolver; order replay uses the saved snapshot without calling carriers.
+
+Provider adapters isolate the real variation between two banks and two couriers.
+A unique order payment reservation prevents concurrent invoice creation. Unknown
+remote outcomes require reconciliation; no network failure authorizes recreating
+an invoice. Signed callbacks are checked against merchant-accessible bank truth.
+Official directory queries use bounded/coalesced server-side requests and caches;
+selection validity is checked afresh rather than inferred from a search cache.
+
+[Activation](checkout-activation.md) is separate from fixture verification: merchant
+accounts, tokens, public HTTPS and real courier contract checks are not available yet.

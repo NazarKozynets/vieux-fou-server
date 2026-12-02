@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { readFile } from 'node:fs/promises';
+import { Pool } from 'pg';
+import { testDatabase } from './lib/test-database.mjs';
 
-const directory = await mkdtemp(join(tmpdir(), 'vf-http-smoke-'));
+const target = await testDatabase();
 const probe = createServer();
 probe.listen(0, '127.0.0.1');
 await once(probe, 'listening');
@@ -19,8 +18,8 @@ const child = spawn(process.execPath, ['dist/main.js'], {
     ...process.env,
     HOST: '127.0.0.1',
     PORT: String(port),
-    DATABASE_DRIVER: 'sqlite',
-    DATA_DIRECTORY: directory,
+    DATABASE_DRIVER: 'postgres',
+    DATABASE_URL: target.url,
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -115,20 +114,26 @@ try {
     assert.equal(response.status, 201);
     assert.deepEqual(await response.json(), { subscribed: true });
   }
-  const database = new DatabaseSync(join(directory, 'vieux-fou.sqlite'), { readOnly: true });
+  const database = new Pool({ connectionString: target.url });
   try {
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM orders').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM newsletter').get().count, 1);
+    assert.equal(
+      (await database.query('SELECT COUNT(*)::int AS count FROM orders')).rows[0].count,
+      1,
+    );
+    assert.equal(
+      (await database.query('SELECT COUNT(*)::int AS count FROM newsletter')).rows[0].count,
+      1,
+    );
   } finally {
-    database.close();
+    await database.end();
   }
   console.log(
-    'Compiled Nest graph, HTTP validation/errors, OpenAPI, checkout/idempotency and real SQLite smoke passed',
+    'Compiled Nest graph, HTTP validation/errors, OpenAPI, checkout/idempotency and real PostgreSQL smoke passed',
   );
 } finally {
   if (child.exitCode === null) {
     child.kill();
     await once(child, 'exit');
   }
-  await rm(directory, { recursive: true, force: true });
+  await target.close();
 }

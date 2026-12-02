@@ -34,7 +34,7 @@ try {
   schemaCreated = true;
   const url = new URL(process.env.TEST_DATABASE_URL);
   url.searchParams.set('options', `-c search_path=${schema}`);
-  const settings = { driver: 'postgres', url: url.toString(), poolSize: 4 };
+  const settings = { url: url.toString(), poolSize: 4 };
   database = await openDatabase(settings);
   const useCase = new CreateOrderUseCase(
     new StaticCatalogRepository(),
@@ -80,7 +80,11 @@ try {
   );
   assert.deepEqual(
     (await database.pool.query('SELECT version FROM schema_migrations ORDER BY version')).rows,
-    [{ version: '001_initial.sql' }, { version: '002_prepared_fitting.sql' }],
+    [
+      { version: '001_initial.sql' },
+      { version: '002_prepared_fitting.sql' },
+      { version: '003_checkout_payments.sql' },
+    ],
   );
   const sql = new Sql(database);
   await assert.rejects(

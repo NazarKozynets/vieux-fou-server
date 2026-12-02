@@ -6,7 +6,7 @@ Read [architecture](docs/architecture.md), [development](docs/development.md) an
 - Domain/application code stays framework-free. Use the existing async ports and Nest composition roots; do not introduce a second persistence architecture, generic base repositories, event buses or CQRS without a demonstrated need.
 - Catalog owns current product facts. Orders own saved purchase snapshots, normalization, shipping and idempotency. A replay must use its saved snapshot even when the current catalog changes or is unavailable.
 - `OrdersRepository.saveOnce` atomically inserts or returns the winner. Compare that winner before returning success. Keep legacy fingerprint property order stable.
-- Database startup applies migrations before constructing adapters. Prepared SQLite statements belong to that connection; do not share them between connections. `Sql.batch` owns its whole transaction.
+- Database startup applies migrations before constructing adapters. PostgreSQL is the only runtime database; share the bounded pool through DatabaseModule, never create a pool per request. `Sql.batch` owns its whole transaction.
 - Use explicit public input/output types and HTTP response DTOs with Swagger documentation. Update the server OpenAPI snapshot and the client's vendored contract together for intentional contract changes.
 - Follow Prettier, two-space indentation, braces and blank lines between coherent stages/methods. Comments explain invariants, races and compatibility; do not narrate CRUD.
 - Public writes have a bounded process-local admission budget. Never trust arbitrary forwarding headers. Keep capacity-test overrides confined to disposable child processes.

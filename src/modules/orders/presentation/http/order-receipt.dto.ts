@@ -1,6 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { CartItemRequestDto } from './create-order.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CartItemRequestDto, OrderDeliveryRequestDto } from './create-order.dto';
 import type { OrderLine, OrderReceipt } from '../../domain/order';
+import type { DeliverySnapshot } from '../../../delivery/domain/delivery';
+import type { PaymentProvider } from '../../../payments/domain/payment';
+
+export class OrderDeliveryResponseDto extends OrderDeliveryRequestDto implements DeliverySnapshot {
+  @ApiProperty() cityName!: string;
+  @ApiProperty() branchName!: string;
+  @ApiProperty() address!: string;
+  @ApiPropertyOptional() postcode?: string;
+}
 
 export class OrderLineResponseDto extends CartItemRequestDto implements OrderLine {
   @ApiProperty() name!: string;
@@ -13,7 +22,9 @@ export class OrderReceiptResponseDto implements OrderReceipt {
   @ApiProperty({ type: 'integer', minimum: 0 }) shipping!: number;
   @ApiProperty({ type: 'integer', minimum: 0 }) total!: number;
   @ApiProperty({ enum: ['UAH'] }) currency!: 'UAH';
-  @ApiProperty({ enum: ['demo'] }) status!: 'demo';
+  @ApiProperty({ enum: ['demo', 'placed'] }) status!: 'demo' | 'placed';
+  @ApiPropertyOptional({ enum: ['monobank', 'liqpay', 'cod'] }) paymentMethod?: PaymentProvider;
+  @ApiPropertyOptional({ type: OrderDeliveryResponseDto }) delivery?: OrderDeliveryResponseDto;
   @ApiProperty({ type: [OrderLineResponseDto] }) items!: OrderLineResponseDto[];
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }

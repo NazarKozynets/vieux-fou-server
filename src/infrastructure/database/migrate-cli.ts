@@ -4,7 +4,7 @@ import { openDatabase } from './database';
 async function main() {
   const database = await openDatabase(readRuntimeConfig().database);
   try {
-    console.log(`Database migrations applied (${database.driver})`);
+    console.log(`Database migrations applied (PostgreSQL)`);
   } finally {
     await database.close();
   }

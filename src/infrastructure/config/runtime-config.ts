@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import type { DatabaseSettings } from '../database/database';
 
 export interface RuntimeConfig {
@@ -9,19 +8,18 @@ export interface RuntimeConfig {
   writeLimitPerMinute: number;
 }
 export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
-  const driver = env.DATABASE_DRIVER ?? 'sqlite';
-  if (driver !== 'sqlite' && driver !== 'postgres') {
-    throw new Error('DATABASE_DRIVER must be sqlite or postgres');
+  if (env.DATABASE_DRIVER && env.DATABASE_DRIVER !== 'postgres') {
+    throw new Error('Only PostgreSQL is supported; remove DATABASE_DRIVER and set DATABASE_URL');
   }
   const port = integer(env.PORT ?? '3000', 'PORT', 1, 65535);
-  const database: DatabaseSettings =
-    driver === 'sqlite'
-      ? { driver, directory: resolve(env.DATA_DIRECTORY ?? 'data') }
-      : {
-          driver,
-          url: required(env.DATABASE_URL, 'DATABASE_URL'),
-          poolSize: integer(env.DB_POOL_SIZE ?? '10', 'DB_POOL_SIZE', 1, 100),
-        };
+  const url = postgresUrl(env);
+  if (!/^postgres(?:ql)?:\/\//.test(url)) {
+    throw new Error('DATABASE_URL must be a PostgreSQL URL');
+  }
+  const database: DatabaseSettings = {
+    url,
+    poolSize: integer(env.DB_POOL_SIZE ?? '10', 'DB_POOL_SIZE', 1, 100),
+  };
   return {
     host: env.HOST ?? '127.0.0.1',
     port,
@@ -37,6 +35,18 @@ export function readRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
       .map((origin) => origin.trim())
       .filter(Boolean),
   };
+}
+function postgresUrl(env: NodeJS.ProcessEnv): string {
+  if (env.DATABASE_URL || !env.PGHOST) {
+    return required(env.DATABASE_URL, 'DATABASE_URL');
+  }
+  // Compose supplies raw credentials separately: URI delimiters in passwords
+  // must never become URL syntax. The rest of the app still receives one URL.
+  const user = encodeURIComponent(required(env.PGUSER, 'PGUSER'));
+  const password = encodeURIComponent(required(env.PGPASSWORD, 'PGPASSWORD'));
+  const database = encodeURIComponent(required(env.PGDATABASE, 'PGDATABASE'));
+  const port = integer(env.PGPORT ?? '5432', 'PGPORT', 1, 65535);
+  return `postgresql://${user}:${password}@${env.PGHOST}:${port}/${database}`;
 }
 function required(value: string | undefined, name: string) {
   if (!value?.trim()) {

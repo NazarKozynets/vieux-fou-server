@@ -8,36 +8,42 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: '3000'
-      DATABASE_DRIVER: ${DATABASE_DRIVER:-sqlite}
-      DATA_DIRECTORY: /app/data
-      DATABASE_URL: ${DATABASE_URL:-}
+      PGHOST: postgres
+      PGPORT: '5432'
+      PGUSER: ${POSTGRES_USER:-vieux_fou}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the env file}
+      PGDATABASE: ${POSTGRES_DB:-vieux_fou}
+      MONOBANK_TOKEN: ${MONOBANK_TOKEN:-}
+      LIQPAY_PUBLIC_KEY: ${LIQPAY_PUBLIC_KEY:-}
+      LIQPAY_PRIVATE_KEY: ${LIQPAY_PRIVATE_KEY:-}
+      PAYMENT_PUBLIC_API_URL: ${PAYMENT_PUBLIC_API_URL:-}
+      PAYMENT_RETURN_URL: ${PAYMENT_RETURN_URL:-}
+      PAYMENT_TEST_MODE: ${PAYMENT_TEST_MODE:-true}
+      NOVA_POSHTA_API_KEY: ${NOVA_POSHTA_API_KEY:-}
+      UKRPOSHTA_BEARER_TOKEN: ${UKRPOSHTA_BEARER_TOKEN:-}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       WRITE_LIMIT_PER_MINUTE: ${WRITE_LIMIT_PER_MINUTE:-120}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
     ports:
       - '127.0.0.1:${API_PORT:-3000}:3000'
-    volumes:
-      - sqlite-data:/app/data
     depends_on:
       postgres:
         condition: service_healthy
-        required: false
     init: true
     restart: unless-stopped
 
   postgres:
     image: postgres:17-alpine
-    profiles: [postgres]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-vieux_fou}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_compose_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the env file}
       POSTGRES_DB: ${POSTGRES_DB:-vieux_fou}
     ports:
-      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-15432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -45,5 +51,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  sqlite-data:
   postgres-data:

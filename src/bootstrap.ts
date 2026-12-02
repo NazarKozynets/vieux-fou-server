@@ -15,13 +15,21 @@ export async function createApplication() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn'],
     abortOnError: false,
+    rawBody: true,
   });
   const config = app.get<RuntimeConfig>(RUNTIME_CONFIG);
   app.setGlobalPrefix('api');
   app.use(helmet());
   app.enableCors({ origin: config.corsOrigins });
   app.useBodyParser('json', { limit: '16kb' });
+  app.useBodyParser('urlencoded', { extended: false, limit: '16kb' });
   app.use(['/api/orders', '/api/newsletter'], writeLimiter(config.writeLimitPerMinute));
+  // Bank callbacks need their own authenticated delivery path: browser write
+  // admission must not discard a genuine payment confirmation as HTTP 429.
+  app.use(
+    ['/api/payments/session', '/api/payments/status'],
+    writeLimiter(config.writeLimitPerMinute),
+  );
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
@@ -30,7 +38,9 @@ export async function createApplication() {
     app,
     new DocumentBuilder()
       .setTitle('Vieux Fou Store API')
-      .setDescription('Catalog and demo checkout. No payment is collected.')
+      .setDescription(
+        'Catalog, Ukrainian branch delivery and bank-hosted checkout. Payment is confirmed by authenticated bank callbacks.',
+      )
       .setVersion('1.0.0')
       .build(),
   );

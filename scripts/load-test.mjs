@@ -1,14 +1,15 @@
+import { testDatabase } from './lib/test-database.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir, cpus, platform, release } from 'node:os';
-import { resolve, join } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { cpus, platform, release } from 'node:os';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({
   options: {
-    output: { type: 'string', default: '../.runtime/quality-review/load-final.json' },
+    output: { type: 'string', default: 'data/benchmarks/postgres-load.json' },
     seconds: { type: 'string', default: '30' },
     warmup: { type: 'string', default: '10' },
     steps: { type: 'string', default: '1,5,10,25,50,100,200' },
@@ -31,7 +32,7 @@ if (
 ) {
   throw new Error('Invalid bounded load-test options');
 }
-const directory = await mkdtemp(join(tmpdir(), 'vf-load-'));
+const target = await testDatabase();
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 const output = resolve(cwd, values.output);
 const bootstrap = `
@@ -56,8 +57,8 @@ const child = spawn(process.execPath, ['-e', bootstrap], {
   cwd,
   env: {
     ...process.env,
-    DATABASE_DRIVER: 'sqlite',
-    DATA_DIRECTORY: directory,
+    DATABASE_DRIVER: 'postgres',
+    DATABASE_URL: target.url,
     WRITE_LIMIT_PER_MINUTE: '0',
   },
   stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
@@ -106,7 +107,7 @@ const report = {
     steps,
     profiles,
     repeats,
-    driver: 'sqlite',
+    driver: 'postgres',
     writeAdmission: 'disabled only in disposable child',
   },
   runs: [],
@@ -244,5 +245,5 @@ try {
       clearTimeout(timer);
     }
   }
-  await rm(directory, { recursive: true, force: true });
+  await target.close();
 }

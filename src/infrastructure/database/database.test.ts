@@ -1,24 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it } from 'vitest';
+import { testDatabase } from '../../../scripts/lib/test-database.mjs';
 import { openDatabase } from './database';
-import { SqliteOrdersRepository } from '../../modules/orders/infrastructure/sqlite-orders.repository';
-import { SqliteNewsletterRepository } from '../../modules/newsletter/infrastructure/sqlite-newsletter.repository';
+import { PostgresOrdersRepository } from '../../modules/orders/infrastructure/postgres-orders.repository';
+import { PostgresNewsletterRepository } from '../../modules/newsletter/infrastructure/postgres-newsletter.repository';
 import type { StoredOrder } from '../../modules/orders/domain/order';
 
-const folders: string[] = [];
-afterEach(() => {
-  for (const folder of folders.splice(0)) {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
-function folder() {
-  const path = mkdtempSync(join(tmpdir(), 'vf-onion-test-'));
-  folders.push(path);
-  return path;
-}
 const record = (): StoredOrder => ({
   requestId: 'b15ab9ed-e67b-4acf-b508-ff63566c17b1',
   fingerprint: 'a'.repeat(64),
@@ -44,75 +30,71 @@ const record = (): StoredOrder => ({
   },
 });
 
-describe('real SQLite adapters and migrations', () => {
-  it('preserves legacy data, migrates once, and reads a retry after reconnect', async () => {
-    const directory = folder();
-    const legacy = new DatabaseSync(join(directory, 'vieux-fou.sqlite'));
-    legacy.exec(
-      'CREATE TABLE orders (id TEXT PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL, receipt TEXT NOT NULL, customer TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE newsletter (email TEXT PRIMARY KEY, created_at TEXT NOT NULL)',
-    );
+describe('real PostgreSQL adapters and migrations', () => {
+  it('migrates once and reads a saved order after reconnect', async () => {
+    const target = await testDatabase();
     const order = record();
-    legacy
-      .prepare('INSERT INTO orders VALUES(?,?,?,?,?,?)')
-      .run(
-        order.receipt.id,
-        order.requestId,
-        order.fingerprint,
-        JSON.stringify(order.receipt),
-        JSON.stringify(order.customer),
-        order.receipt.createdAt,
-      );
-    legacy.close();
-    for (let index = 0; index < 2; index++) {
-      const database = await openDatabase({ driver: 'sqlite', directory });
-      if (database.driver !== 'sqlite') {
-        throw new Error('Wrong driver');
+    try {
+      for (let index = 0; index < 2; index++) {
+        const database = await openDatabase({ url: target.url, poolSize: 4 });
+        try {
+          const repository = new PostgresOrdersRepository(database.pool);
+          if (index === 0) {
+            await repository.saveOnce(order);
+          }
+          expect(await repository.findByRequest(order.requestId)).toEqual(order);
+          expect(
+            (await database.pool.query('SELECT version FROM schema_migrations ORDER BY version'))
+              .rows,
+          ).toEqual([
+            { version: '001_initial.sql' },
+            { version: '002_prepared_fitting.sql' },
+            { version: '003_checkout_payments.sql' },
+          ]);
+        } finally {
+          await database.close();
+        }
       }
-      try {
-        expect(
-          await new SqliteOrdersRepository(database.connection).findByRequest(order.requestId),
-        ).toEqual(order);
-        expect(
-          database.connection
-            .prepare('SELECT version FROM schema_migrations ORDER BY version')
-            .all(),
-        ).toEqual([{ version: '001_initial.sql' }, { version: '002_prepared_fitting.sql' }]);
-      } finally {
-        await database.close();
-      }
+    } finally {
+      await target.close();
     }
   });
   it('saves one atomic winner and newsletter duplicates remain one row', async () => {
-    const database = await openDatabase({ driver: 'sqlite', directory: folder() });
-    if (database.driver !== 'sqlite') {
-      throw new Error('Wrong driver');
-    }
+    const target = await testDatabase();
+    const database = await openDatabase({ url: target.url, poolSize: 4 });
     try {
-      const repository = new SqliteOrdersRepository(database.connection);
+      const repository = new PostgresOrdersRepository(database.pool);
       const first = record();
       const second = { ...record(), fingerprint: 'b'.repeat(64) };
-      expect(await repository.saveOnce(first)).toEqual(first);
-      expect(await repository.saveOnce(second)).toEqual(first);
-      expect(database.connection.prepare('SELECT COUNT(*) AS count FROM orders').get()?.count).toBe(
-        1,
+      const winners = await Promise.all(
+        [first, second, ...Array.from({ length: 6 }, () => first)].map((order) =>
+          repository.saveOnce(order),
+        ),
       );
-      const newsletter = new SqliteNewsletterRepository(database.connection);
+      expect(winners.every((winner) => winner.receipt.id === winners[0].receipt.id)).toBe(true);
+      expect(
+        (await database.pool.query('SELECT COUNT(*)::int AS count FROM orders')).rows[0].count,
+      ).toBe(1);
+      const newsletter = new PostgresNewsletterRepository(database.pool);
       await newsletter.subscribe('test@example.com', first.receipt.createdAt);
       await newsletter.subscribe('test@example.com', first.receipt.createdAt);
       expect(
-        database.connection.prepare('SELECT COUNT(*) AS count FROM newsletter').get()?.count,
+        (await database.pool.query('SELECT COUNT(*)::int AS count FROM newsletter')).rows[0].count,
       ).toBe(1);
     } finally {
       await database.close();
+      await target.close();
     }
   });
   it('does not report success if persistence fails', async () => {
-    const database = await openDatabase({ driver: 'sqlite', directory: folder() });
-    if (database.driver !== 'sqlite') {
-      throw new Error('Wrong driver');
-    }
-    const repository = new SqliteOrdersRepository(database.connection);
+    const target = await testDatabase();
+    const database = await openDatabase({ url: target.url, poolSize: 4 });
+    const repository = new PostgresOrdersRepository(database.pool);
     await database.close();
-    await expect(repository.saveOnce(record())).rejects.toThrow();
+    try {
+      await expect(repository.saveOnce(record())).rejects.toThrow();
+    } finally {
+      await target.close();
+    }
   });
 });

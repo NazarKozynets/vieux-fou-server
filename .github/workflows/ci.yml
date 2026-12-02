@@ -17,6 +17,22 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vieux_fou
+          POSTGRES_PASSWORD: local_test_password
+          POSTGRES_DB: vieux_fou_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U vieux_fou -d vieux_fou_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://vieux_fou:local_test_password@127.0.0.1:5432/vieux_fou_test
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,39 +49,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run openapi:check
+      - run: npm run test:postgres
       - run: npm run test:smoke
+      - run: npm run test:checkout
       - run: npm run test:admission
       - run: npm run test:reception
       - name: Build container locally in the runner
         run: docker build --tag vieux-fou-server:ci .
-
-  postgres:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: vieux_fou
-          POSTGRES_PASSWORD: local_test_password
-          POSTGRES_DB: vieux_fou_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U vieux_fou -d vieux_fou_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      TEST_DATABASE_URL: postgres://vieux_fou:local_test_password@127.0.0.1:5432/vieux_fou_test
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:postgres

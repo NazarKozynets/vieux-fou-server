@@ -12,7 +12,7 @@ export class DatabaseCatalogRepository implements CatalogReader {
   async seed(products: Product[]) {
     await this.sql.batch(
       products.map((product) => ({
-        sql: 'INSERT INTO catalog (id,slug,payload) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING',
+        sql: 'INSERT INTO catalog (id,slug,payload) VALUES (?,?,?) ON CONFLICT DO NOTHING',
         values: [product.id, product.slug, JSON.stringify(product)],
       })),
     );

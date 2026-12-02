@@ -1,13 +1,11 @@
+import { testDatabase } from './lib/test-database.mjs';
 import assert from 'node:assert/strict';
 import { createConnection } from 'node:net';
 import { createRequire } from 'node:module';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-const directory = await mkdtemp(join(tmpdir(), 'vf-reception-'));
-process.env.DATABASE_DRIVER = 'sqlite';
-process.env.DATA_DIRECTORY = directory;
+const target = await testDatabase();
+process.env.DATABASE_DRIVER = 'postgres';
+process.env.DATABASE_URL = target.url;
 const { createApplication } = createRequire(import.meta.url)('../dist/bootstrap.js');
 let app;
 try {
@@ -50,5 +48,5 @@ try {
     app.getHttpServer().closeAllConnections();
     await app.close();
   }
-  await rm(directory, { recursive: true, force: true });
+  await target.close();
 }

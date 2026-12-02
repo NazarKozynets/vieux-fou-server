@@ -4,10 +4,20 @@
 
 The HTTP DTO validates transport shape. `CreateOrderUseCase` reads catalog facts and calls `OrdersRepository`; controllers never coordinate writes. `OrderIdentity` isolates UUID/hash generation. Plain domain functions own line merging/quantity limits and shipping.
 
-For a new request, normalize variants, read current products, validate sizes, calculate totals, then call `saveOnce`. Both adapters use the unique request ID plus `ON CONFLICT DO NOTHING`. The returned winner must match the submitted request before success is delivered.
+For a new request, normalize variants, read current products, validate sizes, calculate totals, then call `saveOnce`. The PostgreSQL adapter uses the unique request ID plus `ON CONFLICT DO NOTHING`. The returned winner must match the submitted request before success is delivered.
 
 For an existing request, compare normalized requested quantities/customer fields against its saved product snapshot. Do not require a current catalog lookup: the product/size may be removed, renamed or repriced, or the reader may be unavailable. Preserve the legacy JSON fingerprint shape and property order. Changed payloads conflict; retries return the identical saved receipt.
 
-A receipt excludes customer contact/address data. Persistence stores receipt, customer and fingerprint as one complete record; failure must never return success or erase valid data. SQLite prepared statements live with one open connection. PostgreSQL uses parameterized queries and its existing pool.
+A receipt excludes customer contact/address data. Persistence stores receipt, customer and fingerprint as one complete record; failure must never return success or erase valid data. PostgreSQL uses parameterized queries and the shared pool. Preserve stored fingerprints when importing legacy data.
 
 Verify line merging, cumulative limits, changed customer/items, retry after product removal, concurrent winners, restart/replay and real database failures. Future payment, stock reservation or external delivery requires explicit transaction/effect ownership; do not hide it in repository hooks.
+
+Purchase checkout supplies both paymentMethod and delivery IDs. Resolve an active
+courier branch before saving; replace client city/address labels with authoritative
+facts. Fingerprints include the payment method and destination IDs only for new
+checkout requests, preserving the legacy canonical property order. Saved replay
+uses its own product/destination snapshot, including when providers are offline.
+The receipt status is placed, never proof of payment. Orders expose only a narrow
+payable view for payment orchestration, without contact data or legacy demo rows.
+The private-request receipt lookup returns only the saved receipt and never creates
+an order; it supports recovery when the original create response was lost.

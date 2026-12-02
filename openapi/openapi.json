@@ -67,6 +67,78 @@
         ]
       }
     },
+    "/api/orders/receipt": {
+      "post": {
+        "operationId": "getSavedOrderReceipt",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderReceiptLookupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
     "/api/orders": {
       "post": {
         "operationId": "createOrder",
@@ -141,6 +213,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "",
@@ -168,6 +250,196 @@
         "summary": "",
         "tags": [
           "Orders"
+        ]
+      }
+    },
+    "/api/delivery/options": {
+      "get": {
+        "operationId": "getDeliveryOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryOptionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Delivery"
+        ]
+      }
+    },
+    "/api/delivery/cities": {
+      "get": {
+        "operationId": "searchDeliveryCities",
+        "parameters": [
+          {
+            "name": "carrier",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "nova_poshta",
+                "ukrposhta"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "City name in Ukrainian; at least two characters.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryCitiesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Delivery"
+        ]
+      }
+    },
+    "/api/delivery/branches": {
+      "get": {
+        "operationId": "searchDeliveryBranches",
+        "parameters": [
+          {
+            "name": "carrier",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "nova_poshta",
+                "ukrposhta"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": true,
+            "in": "query",
+            "description": "Opaque city identifier returned by the selected carrier city search.",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Branch name, address or number.",
+            "schema": {
+              "maxLength": 100,
+              "default": "",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryBranchesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Delivery"
         ]
       }
     },
@@ -254,11 +526,472 @@
           "Health"
         ]
       }
+    },
+    "/api/payments/options": {
+      "get": {
+        "operationId": "getPaymentOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/session": {
+      "post": {
+        "operationId": "createPaymentSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/status": {
+      "post": {
+        "operationId": "getPaymentStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/webhooks/monobank": {
+      "post": {
+        "operationId": "monobankPaymentWebhook",
+        "parameters": [
+          {
+            "name": "X-Sign",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Provider JSON; signature verification uses the exact raw body bytes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentWebhookAckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/webhooks/liqpay": {
+      "post": {
+        "operationId": "liqpayPaymentWebhook",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/LiqPayCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentWebhookAckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Payments"
+        ]
+      }
     }
   },
   "info": {
     "title": "Vieux Fou Store API",
-    "description": "Catalog and demo checkout. No payment is collected.",
+    "description": "Catalog, Ukrainian branch delivery and bank-hosted checkout. Payment is confirmed by authenticated bank callbacks.",
     "version": "1.0.0",
     "contact": {}
   },
@@ -376,95 +1109,66 @@
           "message"
         ]
       },
-      "CustomerRequestDto": {
+      "OrderReceiptLookupRequestDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "requestId": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 100
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          },
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+?[\\d\\s()\\-]{9,22}$"
-          },
-          "city": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 100
-          },
-          "address": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 250
+            "format": "uuid",
+            "description": "Private request capability; send only in a POST body."
           }
         },
         "required": [
-          "name",
-          "email",
-          "phone",
-          "city",
-          "address"
+          "requestId"
         ]
       },
-      "CartItemRequestDto": {
+      "OrderDeliveryResponseDto": {
         "type": "object",
         "properties": {
-          "productId": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "UA"
+            ]
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "nova_poshta",
+              "ukrposhta"
+            ]
+          },
+          "cityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "branchId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100
           },
-          "size": {
-            "type": "string",
-            "enum": [
-              "XS",
-              "S",
-              "M",
-              "L",
-              "XL"
-            ]
+          "cityName": {
+            "type": "string"
           },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
+          "branchName": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string"
           }
         },
         "required": [
-          "productId",
-          "size",
-          "quantity"
-        ]
-      },
-      "CreateOrderRequestDto": {
-        "type": "object",
-        "properties": {
-          "customer": {
-            "$ref": "#/components/schemas/CustomerRequestDto"
-          },
-          "items": {
-            "minItems": 1,
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CartItemRequestDto"
-            }
-          },
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "customer",
-          "items",
-          "requestId"
+          "country",
+          "carrier",
+          "cityId",
+          "branchId",
+          "cityName",
+          "branchName",
+          "address"
         ]
       },
       "OrderLineResponseDto": {
@@ -537,8 +1241,20 @@
           "status": {
             "type": "string",
             "enum": [
-              "demo"
+              "demo",
+              "placed"
             ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "monobank",
+              "liqpay",
+              "cod"
+            ]
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDeliveryResponseDto"
           },
           "items": {
             "type": "array",
@@ -563,6 +1279,143 @@
           "createdAt"
         ]
       },
+      "OrderDeliveryRequestDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "UA"
+            ]
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "nova_poshta",
+              "ukrposhta"
+            ]
+          },
+          "cityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "country",
+          "carrier",
+          "cityId",
+          "branchId"
+        ]
+      },
+      "CustomerRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[\\d\\s()\\-]{9,22}$"
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 250
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone",
+          "city",
+          "address"
+        ]
+      },
+      "CartItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "productId",
+          "size",
+          "quantity"
+        ]
+      },
+      "CreateOrderRequestDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "monobank",
+              "liqpay",
+              "cod"
+            ],
+            "description": "Required together with delivery for purchase checkout; omitted only for legacy demo requests."
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDeliveryRequestDto"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerRequestDto"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemRequestDto"
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "customer",
+          "items",
+          "requestId"
+        ]
+      },
       "StoreConfigResponseDto": {
         "type": "object",
         "properties": {
@@ -585,6 +1438,141 @@
           "currency",
           "shippingPrice",
           "freeShippingFrom"
+        ]
+      },
+      "CarrierOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "nova_poshta",
+              "ukrposhta"
+            ]
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Server credentials are configured. Provider requests may still fail temporarily."
+          }
+        },
+        "required": [
+          "id",
+          "available"
+        ]
+      },
+      "DeliveryOptionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "UA"
+            ]
+          },
+          "carriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierOptionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "country",
+          "carriers"
+        ]
+      },
+      "DeliveryCityResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque carrier-specific city identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "region"
+        ]
+      },
+      "DeliveryCitiesResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryCityResponseDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "DeliveryBranchResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque carrier-specific branch identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "postcode": {
+            "type": "string",
+            "pattern": "^\\d{5}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "locker"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "kind"
+        ]
+      },
+      "DeliveryBranchesResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryBranchResponseDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore"
         ]
       },
       "NewsletterRequestDto": {
@@ -633,6 +1621,156 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "PaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "monobank",
+              "liqpay",
+              "cod"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "available"
+        ]
+      },
+      "PaymentOptionsDto": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodDto"
+            }
+          }
+        },
+        "required": [
+          "methods"
+        ]
+      },
+      "PaymentRequestDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Private saved-order capability. Send only in the request body."
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "CheckoutFieldsDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "signature"
+        ]
+      },
+      "CheckoutDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "redirect",
+              "form"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "HTTPS bank-hosted checkout. For form, POST fields to this URL."
+          },
+          "fields": {
+            "$ref": "#/components/schemas/CheckoutFieldsDto"
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ]
+      },
+      "PaymentSessionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "creating",
+              "pending",
+              "paid",
+              "failed",
+              "expired",
+              "reversed",
+              "reconciliation_required",
+              "cod_due"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "monobank",
+              "liqpay",
+              "cod"
+            ]
+          },
+          "checkout": {
+            "$ref": "#/components/schemas/CheckoutDto"
+          }
+        },
+        "required": [
+          "status",
+          "provider"
+        ]
+      },
+      "PaymentWebhookAckDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "LiqPayCallbackDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "Base64-encoded provider JSON."
+          },
+          "signature": {
+            "type": "string",
+            "description": "SHA3-256 signature."
+          }
+        },
+        "required": [
+          "data",
+          "signature"
         ]
       }
     }

@@ -51,11 +51,11 @@ export class FittingStore {
   }
 
   async claim(lease: string, now: number, expires: number): Promise<QueuedJob | undefined> {
-    const lock = this.database.driver === 'postgres' ? ' FOR UPDATE SKIP LOCKED' : '';
+    // Competing workers skip rows already leased by another transaction.
     const rows = await this.sql.rows(
       `UPDATE tryon_jobs SET status='running',attempts=attempts+1,error=NULL,lease=?,lease_expires=?
       WHERE id=(SELECT id FROM tryon_jobs WHERE (status='queued' OR (status='running' AND lease_expires < ?))
-      AND (SELECT value FROM tryon_settings WHERE name='paused')='false' ORDER BY created_at,id LIMIT 1${lock}) RETURNING *`,
+      AND (SELECT value FROM tryon_settings WHERE name='paused')='false' ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`,
       [lease, expires, now],
     );
     return rows[0] ? mapJob(rows[0]) : undefined;

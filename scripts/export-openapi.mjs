@@ -1,11 +1,10 @@
-import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { testDatabase } from './lib/test-database.mjs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
-const directory = await mkdtemp(join(tmpdir(), 'vf-openapi-'));
-process.env.DATABASE_DRIVER = 'sqlite';
-process.env.DATA_DIRECTORY = directory;
+const target = await testDatabase();
+process.env.DATABASE_DRIVER = 'postgres';
+process.env.DATABASE_URL = target.url;
 const require = createRequire(import.meta.url);
 const { createApplication } = require('../dist/bootstrap.js');
 let app;
@@ -29,5 +28,5 @@ try {
   if (app) {
     await app.close();
   }
-  await rm(directory, { recursive: true, force: true });
+  await target.close();
 }
