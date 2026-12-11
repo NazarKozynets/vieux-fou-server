@@ -1,16 +1,24 @@
 import { BusinessError } from '../../../shared/domain/business-error';
-import type { Product } from '../../catalog/domain/product';
+import type { CatalogModel, Product } from '../../catalog/domain/product';
 
 export type AdminProduct = Product & { active: boolean };
-export type AdminProductInput = Omit<AdminProduct, 'id'>;
+export type AdminProductInput = Omit<
+  AdminProduct,
+  'id' | 'modelName' | 'measurements' | 'availability'
+>;
+export type CatalogModelInput = Omit<CatalogModel, 'id'>;
+
+export interface AdminCatalogSnapshot {
+  items: AdminProduct[];
+  models: CatalogModel[];
+}
 
 export interface CatalogEditor {
-  listForAdmin(): Promise<AdminProduct[]>;
-  createProduct(product: Product, active: boolean): Promise<boolean>;
-  updateProduct(
-    product: Product,
-    active: boolean,
-  ): Promise<'updated' | 'missing' | 'slug-conflict'>;
+  listForAdmin(): Promise<AdminCatalogSnapshot>;
+  createProduct(product: AdminProduct): Promise<AdminProduct>;
+  updateProduct(product: AdminProduct): Promise<AdminProduct | undefined>;
+  listModels(): Promise<CatalogModel[]>;
+  updateModel(id: string, input: CatalogModelInput): Promise<CatalogModel | undefined>;
 }
 
 export class AdminCatalog {
@@ -19,27 +27,31 @@ export class AdminCatalog {
     private readonly createId: () => string,
   ) {}
 
-  list(): Promise<AdminProduct[]> {
+  list(): Promise<AdminCatalogSnapshot> {
     return this.catalog.listForAdmin();
   }
 
-  async create({ active, ...fields }: AdminProductInput): Promise<AdminProduct> {
-    const product: Product = { ...fields, id: this.createId() };
-    if (!(await this.catalog.createProduct(product, active))) {
-      throw new BusinessError('conflict', 'A product with this slug already exists');
-    }
-    return { ...product, active };
+  create(input: AdminProductInput): Promise<AdminProduct> {
+    return this.catalog.createProduct({ ...input, id: this.createId() });
   }
 
-  async update(id: string, { active, ...fields }: AdminProductInput): Promise<AdminProduct> {
-    const product: Product = { ...fields, id };
-    const result = await this.catalog.updateProduct(product, active);
-    if (result === 'missing') {
+  async update(id: string, input: AdminProductInput): Promise<AdminProduct> {
+    const product = await this.catalog.updateProduct({ ...input, id });
+    if (!product) {
       throw new BusinessError('not_found', 'Product not found');
     }
-    if (result === 'slug-conflict') {
-      throw new BusinessError('conflict', 'A product with this slug already exists');
+    return product;
+  }
+
+  listModels(): Promise<CatalogModel[]> {
+    return this.catalog.listModels();
+  }
+
+  async updateModel(id: string, input: CatalogModelInput): Promise<CatalogModel> {
+    const model = await this.catalog.updateModel(id, input);
+    if (!model) {
+      throw new BusinessError('not_found', 'Catalog model not found');
     }
-    return { ...product, active };
+    return model;
   }
 }

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -8,17 +8,36 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsObject,
+  IsPositive,
   IsString,
   Length,
   Matches,
   Max,
   MaxLength,
   Min,
+  NotContains,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
-import type { Category, Size } from '../../../catalog/domain/product';
-import { ProductResponseDto } from '../../../catalog/presentation/http/product-response.dto';
-import type { AdminProduct, AdminProductInput } from '../../application/admin-catalog';
+import type {
+  CatalogModel,
+  Category,
+  Size,
+  SizeMeasurement,
+} from '../../../catalog/domain/product';
+import {
+  ProductResponseDto,
+  SizeMeasurementResponseDto,
+} from '../../../catalog/presentation/http/product-response.dto';
+import type {
+  AdminCatalogSnapshot,
+  AdminProduct,
+  AdminProductInput,
+  CatalogModelInput,
+} from '../../application/admin-catalog';
 
 const categories: Category[] = ['tees', 'sweats', 'denim', 'outerwear', 'knit'];
 const sizes: Size[] = ['XS', 'S', 'M', 'L', 'XL'];
@@ -31,6 +50,13 @@ const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 export class AdminProductRequestDto implements AdminProductInput {
+  @ApiPropertyOptional({ minLength: 1, description: 'ID of an existing catalog model' })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsString()
+  @IsNotEmpty()
+  @NotContains('\0')
+  modelId?: string;
+
   @ApiProperty({ pattern: slugFormat.source, maxLength: 100 })
   @IsString()
   @MaxLength(100)
@@ -128,7 +154,54 @@ export class AdminProductResponseDto extends ProductResponseDto implements Admin
   active!: boolean;
 }
 
-export class AdminCatalogResponseDto {
+export class AdminSizeMeasurementRequestDto implements SizeMeasurement {
+  @ApiProperty({ enum: sizes })
+  @IsIn(sizes)
+  size!: Size;
+
+  @ApiProperty({ minimum: 0, exclusiveMinimum: true })
+  @IsNumber()
+  @IsPositive()
+  widthCm!: number;
+
+  @ApiProperty({ minimum: 0, exclusiveMinimum: true })
+  @IsNumber()
+  @IsPositive()
+  lengthCm!: number;
+}
+
+export class CatalogModelRequestDto implements CatalogModelInput {
+  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 120)
+  @NotContains('\0')
+  name!: string;
+
+  @ApiProperty({ type: [AdminSizeMeasurementRequestDto], maxItems: sizes.length })
+  @IsArray()
+  @ArrayMaxSize(sizes.length)
+  @ArrayUnique((measurement: SizeMeasurement | null) => measurement?.size)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => AdminSizeMeasurementRequestDto)
+  measurements!: SizeMeasurement[];
+}
+
+export class CatalogModelResponseDto implements CatalogModel {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: [SizeMeasurementResponseDto] }) measurements!: SizeMeasurement[];
+}
+
+export class CatalogModelsResponseDto {
+  @ApiProperty({ type: [CatalogModelResponseDto] }) items!: CatalogModelResponseDto[];
+}
+
+export class AdminCatalogResponseDto implements AdminCatalogSnapshot {
   @ApiProperty({ type: [AdminProductResponseDto] })
   items!: AdminProductResponseDto[];
+
+  @ApiProperty({ type: [CatalogModelResponseDto] })
+  models!: CatalogModelResponseDto[];
 }

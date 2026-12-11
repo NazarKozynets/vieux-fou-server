@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { GetCatalogUseCase } from './application/get-catalog';
-import type { CatalogReader } from './application/catalog-reader';
+import type { StorefrontCatalogReader } from './application/catalog-reader';
 import { DATABASE, DatabaseModule } from '../../infrastructure/database/database.module';
 import type { DatabaseConnection } from '../../infrastructure/database/database';
 import { DatabaseCatalogRepository } from './infrastructure/database-catalog.repository';
@@ -24,7 +24,7 @@ export const CATALOG_READER = Symbol('CatalogReader');
     {
       provide: GetCatalogUseCase,
       inject: [CATALOG_READER],
-      useFactory: (catalog: CatalogReader) => new GetCatalogUseCase(catalog),
+      useFactory: (catalog: StorefrontCatalogReader) => new GetCatalogUseCase(catalog),
     },
   ],
   exports: [CATALOG_READER],

@@ -1,9 +1,9 @@
 # Catalog
 
-**Owns:** current products, identifiers, slugs, prices and available sizes. It does not own saved order snapshots or shipping.
+Catalog owns product identifiers, slugs, model membership, shared measurements, prices and each color's size range. Inventory computes availability by product ID and size. Orders own purchase snapshots and shipping.
 
-`presentation/http` delegates to `GetCatalogUseCase`. The application consumes the async `CatalogReader` port. `CatalogModule` registers `DatabaseCatalogRepository`, seeds initial products without overwriting existing records, and exports only the reader token for composition. The static adapter is a test fixture.
+`presentation/http` delegates to `GetCatalogUseCase` through `StorefrontCatalogReader`. `CatalogReader` supplies stored product facts to internal consumers. `CatalogModule` registers `DatabaseCatalogRepository` and seeds initial products without overwriting existing records. The static adapter is a test fixture.
 
-`GET /api/products` returns `ProductResponseDto[]`; `GET /api/products/:slug` returns one DTO or a mapped 404. Arrays are currently complete and unpaginated because the shipped catalog is small. Adding pagination is an explicit API/client change, not a transparent optimization.
+`GET /api/products` returns a flat list of published colors. `GET /api/products/:slug` returns the published color at its existing slug or a 404. `modelId`, `modelName` and `measurements` describe the shared model. `availability` contains one entry per size in `sizes`, in the same order. A missing row in `stock_availability`, an unset count or an exhausted quantity yields `available: false`.
 
-Add a catalog adapter by implementing the existing port and changing module registration. Keep current product facts authoritative for new orders; do not recalculate saved receipts. Verify API schemas, missing products, size availability and independent consumer behavior.
+Migration `007_catalog_models.sql` puts `vf-tee-01` and `vf-tee-02` in one model and gives every other existing color its own model. The same assignments apply when a fresh database seeds the products. Catalog IDs, slugs, payloads and publication remain intact.
