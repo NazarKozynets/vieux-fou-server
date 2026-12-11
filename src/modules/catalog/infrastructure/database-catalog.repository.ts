@@ -19,17 +19,56 @@ export class DatabaseCatalogRepository implements CatalogReader {
   }
 
   async list(): Promise<Product[]> {
-    return (await this.sql.rows('SELECT payload FROM catalog ORDER BY id')).map(
+    return (await this.sql.rows('SELECT payload FROM catalog WHERE active ORDER BY id')).map(
       (row) => JSON.parse(String(row.payload)) as Product,
     );
   }
 
   async findById(id: string) {
-    return this.one('SELECT payload FROM catalog WHERE id = ?', id);
+    return this.one('SELECT payload FROM catalog WHERE id = ? AND active', id);
   }
 
   async findBySlug(slug: string) {
-    return this.one('SELECT payload FROM catalog WHERE slug = ?', slug);
+    return this.one('SELECT payload FROM catalog WHERE slug = ? AND active', slug);
+  }
+
+  async listForAdmin(): Promise<(Product & { active: boolean })[]> {
+    return (await this.sql.rows('SELECT payload, active FROM catalog ORDER BY id')).map((row) => ({
+      ...(JSON.parse(String(row.payload)) as Product),
+      active: row.active === true,
+    }));
+  }
+
+  async createProduct(product: Product, active: boolean): Promise<boolean> {
+    const [row] = await this.sql.rows(
+      'INSERT INTO catalog (id, slug, payload, active) VALUES (?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING RETURNING id',
+      [product.id, product.slug, JSON.stringify(product), String(active)],
+    );
+    return row !== undefined;
+  }
+
+  async updateProduct(
+    product: Product,
+    active: boolean,
+  ): Promise<'updated' | 'missing' | 'slug-conflict'> {
+    try {
+      const [row] = await this.sql.rows(
+        'UPDATE catalog SET slug = ?, payload = ?, active = ? WHERE id = ? RETURNING id',
+        [product.slug, JSON.stringify(product), String(active), product.id],
+      );
+      return row ? 'updated' : 'missing';
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        error.code === '23505' &&
+        'constraint' in error &&
+        error.constraint === 'catalog_slug_key'
+      ) {
+        return 'slug-conflict';
+      }
+      throw error;
+    }
   }
 
   private async one(query: string, value: string): Promise<Product | undefined> {
