@@ -1,6 +1,6 @@
 # Server development rules
 
-Read [architecture](docs/architecture.md), [development](docs/development.md) and the owning module README before changing behavior.
+Start with the [documentation task map](docs/README.md), then the owning module README/source. Read architecture for boundary changes and development for commands. Historical reports are not current rules.
 
 - Keep HTTP controllers responsible for transport validation, delegation and documented delivery only. Do not import database handles or persistence adapters into controllers.
 - Domain/application code stays framework-free. Use the existing async ports and Nest composition roots; do not introduce a second persistence architecture, generic base repositories, event buses or CQRS without a demonstrated need.

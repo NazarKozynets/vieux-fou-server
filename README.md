@@ -2,6 +2,8 @@
 
 Active development: `codex/main-site` (shop). 3D fitting is deferred on `feat/prepared-try-on`; see [branch and recovery guide](docs/main-site-branches.md).
 
+Start with the [documentation task map](docs/README.md) and [decision history](docs/decisions.md).
+
 Development references: [rules](AGENTS.md), [module ownership and checks](docs/development.md), [security model](SECURITY.md), [quality review](docs/quality-review-2026-11-02.md) and [roadmap](docs/roadmap.md).
 
 Independent NestJS + TypeScript API. Requires Node.js 24, npm and PostgreSQL 17. PostgreSQL is the only runtime database. This repository installs, tests and builds without the client or a parent workspace.
@@ -33,19 +35,24 @@ set `TEST_DATABASE_URL` to a disposable PostgreSQL database; each check removes
 only its own schema. Tests never use `DATABASE_URL` or working shop tables.
 The OpenAPI exporter also uses this isolated database. Build before HTTP checks.
 
-| Method | Path                  | Behavior                                           |
-| ------ | --------------------- | -------------------------------------------------- |
-| GET    | `/api/products`       | Catalog with local image URLs                      |
-| GET    | `/api/products/:slug` | Product or 404                                     |
-| GET    | `/api/store-config`   | Currency and current shipping policy               |
-| POST   | `/api/orders`         | Saved purchase order; legacy demo replay supported |
-| POST   | `/api/newsletter`     | Subscription with explicit consent                 |
-| GET    | `/api/health`         | Process readiness after database initialization    |
-| GET    | `/api/openapi.json`   | Versioned API contract                             |
+| Method | Path                                                                      | Behavior                                              |
+| ------ | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| GET    | `/api/products`                                                           | Catalog with local image URLs                         |
+| GET    | `/api/products/:slug`                                                     | Product or 404                                        |
+| GET    | `/api/store-config`                                                       | Currency and current shipping policy                  |
+| POST   | `/api/orders`                                                             | Saved purchase order; legacy demo replay supported    |
+| POST   | `/api/orders/receipt`                                                     | Public receipt lookup by private request UUID in body |
+| GET    | `/api/payments/options`                                                   | Available payment methods                             |
+| POST   | `/api/payments/session`, `/api/payments/status`                           | Create/resume one invoice; reconcile status           |
+| POST   | `/api/payments/webhooks/monobank`, `/api/payments/webhooks/liqpay`        | Authenticated bank callbacks                          |
+| GET    | `/api/delivery/options`, `/api/delivery/cities`, `/api/delivery/branches` | Carrier availability and directories                  |
+| POST   | `/api/newsletter`                                                         | Subscription with explicit consent                    |
+| GET    | `/api/health`                                                             | Process liveness; no per-request database probe       |
+| GET    | `/api/openapi.json`                                                       | Versioned API contract                                |
 
 `openapi/openapi.json` is tracked. After changing DTOs/controllers, run `npm run build` and `npm run openapi:export`, review the contract, then transfer that file to the separately versioned client. Client types are generated from its vendored snapshot. Neither repository imports sibling source code.
 
-See [architecture](docs/architecture.md) for layer boundaries, database adapters and extension points. See [infrastructure](docs/infrastructure.md) for Docker, PostgreSQL, Compose and GitHub Actions templates. CI builds images without publishing them. There are no Git remotes or deployment credentials in this setup.
+See [architecture](docs/architecture.md) for layer boundaries, database adapters and extension points. See [infrastructure](docs/infrastructure.md) for Docker, PostgreSQL, Compose and GitHub Actions templates. CI builds images without publishing them. The GitHub origin is configured for this application. Deployment credentials remain outside Git.
 
 ## Payments and Ukrainian delivery
 
@@ -61,3 +68,11 @@ is separate from bank-confirmed payment state. Existing demo receipts still repl
 UUID in the POST body. Never log or include this capability in URLs.
 `npm run test:checkout` exercises the compiled API with disposable PostgreSQL,
 fixture couriers and cryptographic bank signatures, without external provider calls.
+
+## GitHub applications
+
+- [Storefront](https://github.com/NazarKozynets/vieux-fou-web)
+- [Server API and launch roadmap](https://github.com/NazarKozynets/vieux-fou-server)
+- [Owner CRM/admin UI](https://github.com/NazarKozynets/vieux-fou-crm) — planned; initial scope documentation only.
+
+The current local shop branch is `codex/main-site`; its published initial version is on remote `main`. Historical branch guides describe earlier local snapshots.

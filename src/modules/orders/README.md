@@ -1,6 +1,6 @@
 # Orders
 
-**Owns:** requested-line normalization, authoritative pricing/shipping, customer normalization, saved receipts and idempotent creation. Checkout remains a demo without payment or delivery integration.
+**Owns:** requested-line normalization, authoritative pricing/shipping, customer normalization, saved receipts and idempotent creation. New checkout saves a `placed` order with a verified Ukrainian destination and selected payment method. Payments owns bank-confirmed payment state; legacy requests without checkout fields remain demo-compatible.
 
 The HTTP DTO validates transport shape. `CreateOrderUseCase` reads catalog facts and calls `OrdersRepository`; controllers never coordinate writes. `OrderIdentity` isolates UUID/hash generation. Plain domain functions own line merging/quantity limits and shipping.
 
@@ -10,7 +10,7 @@ For an existing request, compare normalized requested quantities/customer fields
 
 A receipt excludes customer contact/address data. Persistence stores receipt, customer and fingerprint as one complete record; failure must never return success or erase valid data. PostgreSQL uses parameterized queries and the shared pool. Preserve stored fingerprints when importing legacy data.
 
-Verify line merging, cumulative limits, changed customer/items, retry after product removal, concurrent winners, restart/replay and real database failures. Future payment, stock reservation or external delivery requires explicit transaction/effect ownership; do not hide it in repository hooks.
+Verify line merging, cumulative limits, changed customer/items, retry after product removal, concurrent winners, restart/replay and real database failures. Stock reservation and shipment creation are not implemented; future changes require explicit transaction/effect ownership, never repository hooks. For current payment ownership see [payments](../payments/README.md).
 
 Purchase checkout supplies both paymentMethod and delivery IDs. Resolve an active
 courier branch before saving; replace client city/address labels with authoritative

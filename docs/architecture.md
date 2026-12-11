@@ -1,6 +1,6 @@
 # Architecture
 
-The backend uses functional modules and the Clean/Onion dependency rule. Catalog, orders, newsletter and health are ordinary modules. There are no DDD aggregates, domain-event buses, CQRS handlers, base repositories or value-object hierarchies.
+The backend uses functional modules and the Clean/Onion dependency rule. Catalog, orders, delivery, payments, newsletter and health are ordinary modules. There are no DDD aggregates, domain-event buses, CQRS handlers, base repositories or value-object hierarchies.
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ service is outside this migration and is not a dependency of the API.
 
 ## Errors and contracts
 
-Business errors carry framework-free codes; the HTTP filter maps them to 400/404/409. DTOs own transport validation and reject unknown fields. Unexpected infrastructure exceptions remain server failures. There is no public order-list/customer-data endpoint.
+Business errors carry framework-free codes; the HTTP filter maps them to 400/404/409/503. DTOs own transport validation and reject unknown fields. Unexpected infrastructure exceptions remain server failures. There is no public order-list/customer-data endpoint.
 
 Swagger is generated from the real production module graph. `openapi:check` compares that document to the committed snapshot. `test:smoke` checks that the live HTTP document matches the snapshot too. Client contract upgrades are explicit file transfers between repositories, followed by offline generation and review; no shared package couples their release cycles.
 

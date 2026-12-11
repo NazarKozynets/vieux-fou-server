@@ -9,6 +9,8 @@ Node 24, npm and the repository lockfile are authoritative. This is an independe
 | Current product facts                           | [catalog](../src/modules/catalog/README.md)       | Implement `CatalogReader`, change its provider in `CatalogModule`              |
 | Orders and authoritative totals                 | [orders](../src/modules/orders/README.md)         | Change domain rules/use case; preserve the PostgreSQL adapter contract         |
 | Consent-based email persistence                 | [newsletter](../src/modules/newsletter/README.md) | Use the subscription port; do not add external delivery inside an HTTP handler |
+| Bank sessions and confirmed payment state       | [payments](../src/modules/payments/README.md)     | Preserve one-invoice reservation and authenticated reconciliation              |
+| Ukrainian delivery directories                  | [delivery](../src/modules/delivery/README.md)     | Provider adapters and fresh branch validation; no shipment creation            |
 | Process health                                  | [health](../src/modules/health/README.md)         | Keep liveness cheap; add separately named dependency readiness if needed       |
 | Config, connections, transactions, HTTP budgets | [infrastructure](../src/infrastructure/README.md) | Keep operational mechanisms outside business modules                           |
 

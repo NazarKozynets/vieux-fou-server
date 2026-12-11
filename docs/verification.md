@@ -1,5 +1,7 @@
 # Verification — 2026-10-31
 
+> Historical evidence / earlier design. Not the current task entry. Use the [current documentation map](README.md); verify behavior against source. Original dated content follows.
+
 Verified on Windows with Node 24.21.0. The old parent workspace manifests, packages and node_modules were archived before independently reinstalling both repositories.
 
 - Server: independent `npm ci`, ESLint, TypeScript, 15 behavioral/real-SQLite tests, dependency-boundary analysis, build, OpenAPI freshness and compiled HTTP/SQLite smoke all passed.

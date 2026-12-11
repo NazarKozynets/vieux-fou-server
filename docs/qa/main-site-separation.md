@@ -1,5 +1,7 @@
 # Main-site separation verification — 2026-12-02
 
+> Historical evidence / earlier design. Not the current task entry. Use the [current documentation map](../README.md); verify behavior against source. Original dated content follows.
+
 The user approved preserving all current work and continuing the main shop separately from deferred 3D fitting. Active client/server branch: `codex/main-site`. Full recovery branch in all three repositories: `feat/prepared-try-on`; recovery tag: `codex/pre-site-split-2026-12-02`.
 
 ## Preservation

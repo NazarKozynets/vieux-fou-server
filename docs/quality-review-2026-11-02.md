@@ -1,5 +1,7 @@
 # Server quality review — 2026-11-02
 
+> Historical evidence / earlier design. Not the current task entry. Use the [current documentation map](README.md); verify behavior against source. Original dated content follows.
+
 Cleanup follow-up: at the user's explicit request, the temporary pre-edit snapshots, raw measurements/security artifacts, local QA tools, build outputs and review Docker image tags were deleted. The results below record the checks as performed; raw workspace artifacts are no longer retained. Test scripts and application source remain available for reproduction after rebuilding/reinstalling the required QA runtime.
 
 Scope: this repository's current working state, including existing uncommitted configuration changes. The sibling local preparation service was excluded. Pre-edit text snapshots were saved separately; changes remain unstaged and no store database was used for tests.
