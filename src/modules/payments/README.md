@@ -35,7 +35,8 @@ pool and owns `checkout_payments`, added by `003_checkout_payments.sql`.
   `expired` status, plus either an explicit zero final amount or the end of the documented
   validity based on a bank timestamp. Ambiguous statuses keep stock held and enter owner
   review. Monobank exposes a deadline only when its status response supplies the creation
-  time. The current LiqPay integration has no confirmed deadline or unpaid closure signal.
+  time. For LiqPay, the outcome of an individual attempt and the expiry of a hosted form
+  are insufficient to establish unpaid closure of the order.
 - Authenticate callbacks and bind invoice, merchant, reference, amount and currency to bank truth.
 - Browser returns, test/sandbox responses and browser storage never establish payment.
 - Keep the private request UUID out of URLs/logs/analytics; do not persist card/contact payloads.

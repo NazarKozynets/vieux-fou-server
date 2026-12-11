@@ -718,6 +718,22 @@ it('migrates exact legacy commitments once and keeps uncounted stock unavailable
     });
     expect(await available(database.pool, variant, 'XS')).toBe(true);
     expect(await position(inventory, variant, 'XS')).toMatchObject({ available: 1, version: 2 });
+
+    await database.pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $1, $2)', [
+      'unknown-colour',
+      { sizes: ['M'] },
+    ]);
+    const added = await inventory.setPhysical('unknown-colour', 'M', {
+      physical: 1,
+      expectedVersion: 0,
+    });
+    expect(added).toMatchObject({ reserved: 0, available: 0, version: 1 });
+    expect(await available(database.pool, 'unknown-colour')).toBe(false);
+    await new PostgresAdminOrdersStore(database.pool).update(partlyMapped.id, {
+      status: 'cancelled',
+    });
+    expect(await available(database.pool, 'unknown-colour')).toBe(true);
+    expect(await position(inventory, 'unknown-colour')).toMatchObject({ available: 1, version: 2 });
   } finally {
     try {
       await database?.close();
