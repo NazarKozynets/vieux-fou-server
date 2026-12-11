@@ -30,6 +30,12 @@ const product = {
   active: true,
 };
 const legacyProduct = { ...product, id: 'crm-smoke-old-knit', slug: 'crm-smoke-old-knit' };
+const escapedProduct = {
+  ...legacyProduct,
+  id: 'crm-smoke-legacy-escape',
+  slug: 'crm-smoke-legacy-escape',
+  name: 'Старий\u0000товар',
+};
 const orderId = randomUUID();
 const requestId = randomUUID();
 const codId = randomUUID();
@@ -77,11 +83,13 @@ async function seedLegacyCatalogAndOrders() {
     await pool.query(await readFile(new URL(version, migrations), 'utf8'));
     await pool.query('INSERT INTO schema_migrations VALUES ($1, now())', [version]);
   }
-  await pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $2, $3)', [
-    legacyProduct.id,
-    legacyProduct.slug,
-    JSON.stringify(legacyProduct),
-  ]);
+  for (const item of [legacyProduct, escapedProduct]) {
+    await pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $2, $3)', [
+      item.id,
+      item.slug,
+      JSON.stringify(item),
+    ]);
+  }
 
   const codReceipt = { ...receipt, id: codId, number: 'VF-CRM-COD', paymentMethod: 'cod' };
   const fixtures = [
@@ -213,6 +221,13 @@ try {
   const published = await request(publicProductPath);
   assert.equal(published.status, 200);
   assert.equal((await published.json()).price, product.price);
+  const legacyCatalog = await request('/products');
+  assert.equal(legacyCatalog.status, 200);
+  const oldProduct = (await legacyCatalog.json()).find(({ id }) => id === escapedProduct.id);
+  assert.deepEqual(oldProduct.availability, [{ size: 'M', available: false }]);
+  const escapedStock = await request(`/admin/inventory/${escapedProduct.id}`, { cookie });
+  assert.equal(escapedStock.status, 200);
+  assert.deepEqual(await escapedStock.json(), { items: [] });
 
   const forbidden = await request(`/admin/catalog/${productId}`, {
     method: 'PATCH',

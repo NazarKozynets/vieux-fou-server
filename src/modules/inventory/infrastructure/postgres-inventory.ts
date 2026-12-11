@@ -57,7 +57,7 @@ function combined(items: readonly CartItem[]): CartItem[] {
 
 async function configuredProduct(client: PoolClient, productId: string) {
   const { rows } = await client.query<{ sizes: Size[]; active: boolean }>(
-    `SELECT payload::jsonb->'sizes' AS sizes, active FROM catalog WHERE id = $1 FOR SHARE`,
+    `SELECT catalog_sizes(payload) AS sizes, active FROM catalog WHERE id = $1 FOR SHARE`,
     [productId],
   );
   return rows[0];
@@ -126,7 +126,7 @@ export class PostgresInventory implements Inventory {
       `SELECT sizes.size, p.physical, COALESCE(p.reserved, 0) AS reserved,
          COALESCE(p.version, 0) AS version, ${blockedPosition}
        FROM catalog AS c
-       LEFT JOIN LATERAL jsonb_array_elements_text(c.payload::jsonb->'sizes')
+       LEFT JOIN LATERAL jsonb_array_elements_text(catalog_sizes(c.payload))
          WITH ORDINALITY AS sizes(size, ordering) ON true
        LEFT JOIN inventory_positions AS p ON p.product_id = c.id AND p.size = sizes.size
        WHERE c.id = $1 ORDER BY sizes.ordering`,

@@ -40,6 +40,13 @@ CREATE INDEX checkout_payments_stock_poll ON checkout_payments (next_check_at, o
   WHERE provider <> 'cod' AND NOT closed_unpaid
     AND status IN ('creating', 'pending', 'failed', 'expired', 'reconciliation_required');
 
+-- Catalog payloads predate JSONB and may contain escapes that PostgreSQL cannot decode.
+CREATE FUNCTION catalog_sizes(payload TEXT) RETURNS JSONB
+LANGUAGE SQL STABLE STRICT AS $$
+  SELECT CASE WHEN jsonb_typeof(sizes) = 'array' THEN sizes ELSE '[]'::jsonb END
+  FROM (SELECT CASE WHEN pg_input_is_valid(payload, 'jsonb') THEN payload::jsonb -> 'sizes' END AS sizes) AS catalog_payload;
+$$;
+
 CREATE VIEW stock_availability AS
 SELECT c.id AS product_id, sizes.size,
   COALESCE(p.physical > p.reserved, false) AND NOT EXISTS (
@@ -47,7 +54,7 @@ SELECT c.id AS product_id, sizes.size,
     WHERE unmatched.product_id = c.id AND unmatched.size = sizes.size
   ) AS available
 FROM catalog AS c
-CROSS JOIN LATERAL jsonb_array_elements_text(c.payload::jsonb->'sizes') AS sizes(size)
+CROSS JOIN LATERAL jsonb_array_elements_text(catalog_sizes(c.payload)) AS sizes(size)
 LEFT JOIN inventory_positions AS p ON p.product_id = c.id AND p.size = sizes.size
 WHERE c.active;
 
