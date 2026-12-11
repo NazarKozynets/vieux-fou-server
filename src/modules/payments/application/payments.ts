@@ -46,7 +46,7 @@ export class Payments {
       provider: order.paymentMethod,
       status: order.paymentMethod === 'cod' ? 'cod_due' : 'creating',
       providerTime: 0,
-      testMode: this.testMode,
+      testMode: order.paymentMethod !== 'cod' && this.testMode,
     });
     if (!reservation.acquired || !gateway) {
       return this.publicSession(reservation.record);

@@ -346,9 +346,10 @@ describe('real PostgreSQL payment creation and reconciliation', () => {
         { findByRequest: async () => codOrder },
         context.repository,
         [],
-        false,
+        true,
       );
       expect(await cod.session(codOrder.requestId)).toEqual({ provider: 'cod', status: 'cod_due' });
+      expect((await context.repository.find(codOrder.id))?.testMode).toBe(false);
       await expect(context.repository.reconcile(context.event)).rejects.toThrow('match');
       const legacy = new Payments(
         {

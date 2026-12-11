@@ -22,6 +22,7 @@ pool and owns `checkout_payments`, added by `003_checkout_payments.sql`.
 ## Invariants for every change
 
 - Read the amount from the saved order; `placed` is not `paid` and COD remains due.
+- Apply the bank test-mode flag to bank sessions only. Cash on delivery remains a real order when bank sandbox mode is active.
 - Reserve once before contacting a bank. Unknown outcomes never authorize a new invoice.
 - Authenticate callbacks and bind invoice, merchant, reference, amount and currency to bank truth.
 - Browser returns, test/sandbox responses and browser storage never establish payment.
