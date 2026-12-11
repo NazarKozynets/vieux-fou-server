@@ -27,4 +27,4 @@ $$;
 
 CREATE TRIGGER admin_sessions_changed
 AFTER UPDATE OR DELETE ON admin_sessions
-FOR EACH STATEMENT EXECUTE FUNCTION notify_admin_sessions_changed();
+FOR EACH ROW EXECUTE FUNCTION notify_admin_sessions_changed();

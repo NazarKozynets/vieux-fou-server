@@ -40,13 +40,15 @@
     "helmet": "^8.1.0",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.5",
+    "@types/ws": "^8.18.2",
     "dependency-cruiser": "^18.7.0",
     "eslint": "^10.14.0",
     "globals": "^16.5.0",
