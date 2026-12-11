@@ -6,16 +6,21 @@ import { NewsletterModule } from './modules/newsletter/newsletter.module';
 import { HealthModule } from './modules/health/health.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
+import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
+import { AdminCatalogModule } from './modules/admin-catalog/admin-catalog.module';
+import { AdminOrdersModule } from './modules/admin-orders/admin-orders.module';
+
+export const storeModules = [
+  CatalogModule,
+  OrdersModule,
+  NewsletterModule,
+  HealthModule,
+  DeliveryModule,
+  PaymentsModule,
+];
+export const adminModules = [AdminAuthModule, AdminOrdersModule, AdminCatalogModule];
 
 @Module({
-  imports: [
-    RuntimeConfigModule,
-    CatalogModule,
-    OrdersModule,
-    NewsletterModule,
-    HealthModule,
-    DeliveryModule,
-    PaymentsModule,
-  ],
+  imports: [RuntimeConfigModule, ...storeModules, ...adminModules],
 })
 export class AppModule {}

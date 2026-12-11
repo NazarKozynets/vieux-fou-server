@@ -4,3 +4,4 @@ coverage
 data
 package-lock.json
 openapi/openapi.json
+openapi/admin.openapi.json

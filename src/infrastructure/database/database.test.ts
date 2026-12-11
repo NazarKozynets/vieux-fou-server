@@ -50,6 +50,9 @@ describe('real PostgreSQL adapters and migrations', () => {
             { version: '001_initial.sql' },
             { version: '002_prepared_fitting.sql' },
             { version: '003_checkout_payments.sql' },
+            { version: '004_admin_auth.sql' },
+            { version: '005_admin_fulfillment.sql' },
+            { version: '006_admin_catalog.sql' },
           ]);
         } finally {
           await database.close();

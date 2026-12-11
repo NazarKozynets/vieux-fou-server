@@ -15,4 +15,8 @@ This is a reading index, not a claim that every historical proposal shipped. Dat
 
 ## 2026-12-11 — Separate owner CRM
 
-Owner selected `NazarKozynets/vieux-fou-crm` for the admin interface: order counts, order management and product creation/editing. Server retains persistence, authorization and business rules. CRM implementation remains open under server roadmap L2.
+Owner selected `NazarKozynets/vieux-fou-crm` for the admin interface: order counts, order management and product creation/editing. Server retains persistence, authorization and business rules. Seller acceptance is tracked under server roadmap L2.
+
+## 2026-12-11 — CRM «Туман»
+
+The owner selected «Туман» for the React interface. The same Nest application serves the owner APIs under `/api/admin`. A PostgreSQL-backed owner session protects customer data and writes. Order fulfillment is stored separately from the purchase receipt and bank record. Catalog edits update persisted products and their publication state. [CRM setup and business rules](admin-crm.md).

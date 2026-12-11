@@ -15,6 +15,7 @@ Current application: `codex/main-site`. Read [agent entry](../AGENTS.md), select
 | Commands and checks              | [Development](development.md)                                             |
 | Hosting/configuration            | [Infrastructure](infrastructure.md), [security](../SECURITY.md)           |
 | Next features/status             | [Roadmap](roadmap.md), [decisions](decisions.md)                          |
+| Owner access and admin workflow  | [CRM](admin-crm.md)                                                       |
 | Branch recovery                  | [Branch guide](main-site-branches.md)                                     |
 | Why an older choice existed      | [History index](history.md)                                               |
 

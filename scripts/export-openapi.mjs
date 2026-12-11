@@ -12,17 +12,26 @@ try {
   const created = await createApplication();
   app = created.app;
   await app.init();
-  const serialized = `${JSON.stringify(created.document, null, 2)}\n`;
-  if (process.argv.includes('--check')) {
-    const existing = await readFile('openapi/openapi.json', 'utf8');
-    if (existing !== serialized) {
-      throw new Error('OpenAPI snapshot is stale; run npm run build && npm run openapi:export');
-    }
-    console.log('OpenAPI snapshot matches the compiled HTTP application');
-  } else {
+  const checkOnly = process.argv.includes('--check');
+  if (!checkOnly) {
     await mkdir('openapi', { recursive: true });
-    await writeFile('openapi/openapi.json', serialized);
-    console.log('Exported openapi/openapi.json');
+  }
+  const snapshots = [
+    ['openapi/openapi.json', created.document],
+    ['openapi/admin.openapi.json', created.adminDocument],
+  ];
+  for (const [file, document] of snapshots) {
+    const serialized = `${JSON.stringify(document, null, 2)}\n`;
+    if (checkOnly) {
+      const existing = await readFile(file, 'utf8');
+      if (existing.replaceAll('\r\n', '\n') !== serialized) {
+        throw new Error(`${file} is stale; run npm run build && npm run openapi:export`);
+      }
+      console.log(`${file} matches the compiled HTTP application`);
+    } else {
+      await writeFile(file, serialized);
+      console.log(`Exported ${file}`);
+    }
   }
 } finally {
   if (app) {

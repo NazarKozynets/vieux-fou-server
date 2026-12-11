@@ -3,11 +3,12 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
-import { AppModule } from './app.module';
+import { adminModules, AppModule, storeModules } from './app.module';
 import { RUNTIME_CONFIG } from './infrastructure/config/runtime-config.module';
 import type { RuntimeConfig } from './infrastructure/config/runtime-config';
 import { BusinessErrorFilter } from './presentation/http/business-error.filter';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { RequestHandler } from 'express';
 import type { Server } from 'node:http';
 import { writeLimiter } from './infrastructure/http/write-limiter';
 
@@ -20,6 +21,10 @@ export async function createApplication() {
   const config = app.get<RuntimeConfig>(RUNTIME_CONFIG);
   app.setGlobalPrefix('api');
   app.use(helmet());
+  app.use('/api/admin', ((_request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  }) satisfies RequestHandler);
   app.enableCors({ origin: config.corsOrigins });
   app.useBodyParser('json', { limit: '16kb' });
   app.useBodyParser('urlencoded', { extended: false, limit: '16kb' });
@@ -43,6 +48,17 @@ export async function createApplication() {
       )
       .setVersion('1.0.0')
       .build(),
+    { include: storeModules },
+  );
+  const adminDocument = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder()
+      .setTitle('Vieux Fou Owner API')
+      .setDescription('Owner session, order fulfillment, reporting and catalog editing.')
+      .setVersion('1.0.0')
+      .addCookieAuth('vf_admin_session')
+      .build(),
+    { include: adminModules },
   );
   SwaggerModule.setup('api/docs', app, document, {
     ui: false,
@@ -52,5 +68,5 @@ export async function createApplication() {
   const server: Server = app.getHttpServer();
   server.headersTimeout = 10_000;
   server.requestTimeout = 15_000;
-  return { app, config, document };
+  return { app, config, document, adminDocument };
 }

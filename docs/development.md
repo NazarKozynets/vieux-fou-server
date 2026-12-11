@@ -36,6 +36,7 @@ npm run build
 npm run openapi:check
 npm run test:smoke
 npm run test:checkout
+npm run test:admin
 npm run test:admission
 npm run test:reception
 npm run test:postgres:local
@@ -44,6 +45,8 @@ npm run test:postgres:local
 `format` writes formatting; `format:check` is read-only. Real PostgreSQL verification uses Docker and removes only its own randomly named container. Alternatively set `TEST_DATABASE_URL` to an explicitly disposable database and use `test:postgres`. Never point it at store data.
 
 For intentional API changes: build, `npm run openapi:export`, review `openapi/openapi.json`, transfer it to client `contracts/openapi.json`, generate client types and run both freshness checks. Generation is offline; no shared runtime package couples releases.
+
+For owner API changes, review `openapi/admin.openapi.json`, synchronize the CRM copy and run the compiled admin smoke test. [Owner CRM setup](admin-crm.md).
 
 ## Capacity and operation
 

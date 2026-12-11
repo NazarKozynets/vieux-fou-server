@@ -21,6 +21,7 @@
     "openapi:check": "node scripts/export-openapi.mjs --check",
     "test:smoke": "node scripts/smoke-test.mjs",
     "test:checkout": "node scripts/checkout-smoke.mjs",
+    "test:admin": "node scripts/admin-smoke.mjs",
     "test:postgres": "node scripts/test-postgres.mjs",
     "test:postgres:local": "node scripts/test-postgres-local.mjs",
     "test:admission": "node scripts/admission-smoke.mjs",

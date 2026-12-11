@@ -4,7 +4,7 @@ Active development: `codex/main-site` (shop). 3D fitting is deferred on `feat/pr
 
 Start with the [documentation task map](docs/README.md) and [decision history](docs/decisions.md).
 
-Development references: [rules](AGENTS.md), [module ownership and checks](docs/development.md), [security model](SECURITY.md), [quality review](docs/quality-review-2026-11-02.md) and [roadmap](docs/roadmap.md).
+Development references: [rules](AGENTS.md), [module ownership and checks](docs/development.md), [owner CRM setup](docs/admin-crm.md), [security model](SECURITY.md), [quality review](docs/quality-review-2026-11-02.md) and [roadmap](docs/roadmap.md).
 
 Independent NestJS + TypeScript API. Requires Node.js 24, npm and PostgreSQL 17. PostgreSQL is the only runtime database. This repository installs, tests and builds without the client or a parent workspace.
 
@@ -52,6 +52,8 @@ The OpenAPI exporter also uses this isolated database. Build before HTTP checks.
 
 `openapi/openapi.json` is tracked. After changing DTOs/controllers, run `npm run build` and `npm run openapi:export`, review the contract, then transfer that file to the separately versioned client. Client types are generated from its vendored snapshot. Neither repository imports sibling source code.
 
+The same API serves the owner CRM at `/api/admin`. Owner sessions, orders, fulfillment, reporting and catalog editing use the separate `openapi/admin.openapi.json` contract. Run `npm run test:admin` after building to test the compiled admin API against isolated PostgreSQL.
+
 See [architecture](docs/architecture.md) for layer boundaries, database adapters and extension points. See [infrastructure](docs/infrastructure.md) for Docker, PostgreSQL, Compose and GitHub Actions templates. CI builds images without publishing them. The GitHub origin is configured for this application. Deployment credentials remain outside Git.
 
 ## Payments and Ukrainian delivery
@@ -73,6 +75,6 @@ fixture couriers and cryptographic bank signatures, without external provider ca
 
 - [Storefront](https://github.com/NazarKozynets/vieux-fou-web)
 - [Server API and launch roadmap](https://github.com/NazarKozynets/vieux-fou-server)
-- [Owner CRM/admin UI](https://github.com/NazarKozynets/vieux-fou-crm) — planned; initial scope documentation only.
+- [Owner CRM/admin UI](https://github.com/NazarKozynets/vieux-fou-crm)
 
 The current local shop branch is `codex/main-site`; its published initial version is on remote `main`. Historical branch guides describe earlier local snapshots.
