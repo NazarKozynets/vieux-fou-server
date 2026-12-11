@@ -55,7 +55,11 @@ describe('payment provider trust boundaries', () => {
       return { data, signature };
     };
     expect((await gateway.verifyWebhook(callback())).status).toBe('paid');
-    expect((await gateway.verifyWebhook(callback({ status: 'try_again' }))).status).toBe('failed');
+    for (const status of ['failure', 'try_again']) {
+      const state = await gateway.verifyWebhook(callback({ status }));
+      expect(state.status).toBe('failed');
+      expect(state.closedUnpaid).toBeUndefined();
+    }
     expect((await gateway.verifyWebhook(callback({ status: 'wait_compensation' }))).status).toBe(
       'paid',
     );
@@ -82,6 +86,66 @@ describe('payment provider trust boundaries', () => {
     const key = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
     expect(verifyMonoSignature(raw, signature, key)).toBe(true);
     expect(verifyMonoSignature(Buffer.from('{"amount":12300}'), signature, key)).toBe(false);
+  });
+
+  it.each([
+    { state: 'expired', finalAmount: undefined, modifiedDate: 20, closed: undefined },
+    { state: 'expired', finalAmount: 100, modifiedDate: 20, closed: undefined },
+    { state: 'expired', finalAmount: 0, modifiedDate: undefined, closed: undefined },
+    { state: 'failure', finalAmount: 0, modifiedDate: 20, closed: undefined },
+    { state: 'expired', finalAmount: 0, modifiedDate: 20, closed: true },
+  ])(
+    'requires authoritative proof of zero debit for Mono $state ($finalAmount, $modifiedDate)',
+    async ({ state, finalAmount, modifiedDate, closed }) => {
+      const gateway = new MonobankGateway(config, async () =>
+        Response.json({
+          invoiceId: 'invoice-one',
+          reference: 'vf_order',
+          amount: 12300,
+          ccy: 980,
+          status: state,
+          finalAmount,
+          modifiedDate,
+        }),
+      );
+      const result = await gateway.status({
+        orderId: 'order',
+        reference: 'vf_order',
+        amount: 12300,
+        provider: 'monobank',
+        providerId: 'invoice-one',
+        status: 'pending',
+        providerTime: 0,
+        testMode: false,
+      });
+      expect(result?.closedUnpaid).toBe(closed);
+    },
+  );
+
+  it('uses Mono creation time and verifies unpaid expiration at the documented deadline', async () => {
+    const gateway = new MonobankGateway(config, async () =>
+      Response.json({
+        invoiceId: 'invoice-one',
+        reference: 'vf_order',
+        amount: 12300,
+        ccy: 980,
+        status: 'expired',
+        createdDate: '2026-11-02T00:00:00Z',
+        modifiedDate: '2026-11-03T00:00:00Z',
+      }),
+    );
+    expect(
+      await gateway.status({
+        orderId: 'order',
+        reference: 'vf_order',
+        amount: 12300,
+        provider: 'monobank',
+        providerId: 'invoice-one',
+        status: 'pending',
+        providerTime: 0,
+        testMode: false,
+      }),
+    ).toMatchObject({ expiresAt: '2026-11-03T00:00:00.000Z', closedUnpaid: true });
   });
 
   it('confirms the current LiqPay attempt by signed merchant status request before authorizing an ID change', async () => {

@@ -7,6 +7,7 @@ import { StatusPoller } from './status-poller';
 import { CallbackLookups } from './callback-lookups';
 
 type JsonObject = Record<string, unknown>;
+const monoDefaultValidityMs = 24 * 60 * 60 * 1000;
 function object(value: unknown): JsonObject {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new BusinessError('validation', 'Invalid provider response');
@@ -133,7 +134,27 @@ export class MonobankGateway implements PaymentGateway {
         },
       ),
     );
-    return this.event(result);
+    const event = this.event(result);
+    // Our debit requests omit validity and use the bank's documented 24-hour default.
+    // Use the authenticated bank creation time, never the local order timestamp.
+    const created =
+      typeof result.createdDate === 'string' &&
+      /T.*(?:Z|[+-]\d{2}:\d{2})$/u.test(result.createdDate)
+        ? Date.parse(result.createdDate)
+        : NaN;
+    const deadline = new Date(created + monoDefaultValidityMs);
+    if (Number.isFinite(deadline.getTime())) {
+      event.expiresAt = deadline.toISOString();
+    }
+    // The debit API reports unpaid expiration after the invoice's validity ends.
+    // A positive final amount or an uncorroborated failure requires reconciliation.
+    const confirmedExpiry =
+      result.finalAmount === 0 ||
+      (result.finalAmount === undefined && event.providerTime >= deadline.getTime());
+    if (event.status === 'expired' && event.providerTime > 0 && confirmedExpiry) {
+      return { ...event, closedUnpaid: true };
+    }
+    return event;
   }
 
   async verifyWebhook(input: { raw?: Uint8Array; signature: string }): Promise<PaymentEvent> {
