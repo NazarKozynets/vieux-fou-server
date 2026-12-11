@@ -51,14 +51,25 @@ export class Payments {
     if (!reservation.acquired || !gateway) {
       return this.publicSession(reservation.record);
     }
+    let created: Awaited<ReturnType<PaymentGateway['create']>>;
     try {
-      const created = await gateway.create(reservation.record);
-      return this.publicSession(
-        await this.repository.attach(order.id, created.providerId, created.checkout),
-      );
+      created = await gateway.create(reservation.record);
     } catch {
       // An external request may have committed despite a timeout. Never create a second invoice.
       return this.publicSession(await this.repository.markUncertain(order.id));
+    }
+
+    const attach = () =>
+      this.repository.attach(order.id, created.providerId, created.checkout, created.expiresAt);
+    try {
+      return this.publicSession(await attach());
+    } catch {
+      // Retry only the local write. The bank invoice already exists.
+    }
+    try {
+      return this.publicSession(await attach());
+    } catch {
+      return this.publicSession(await this.repository.markUncertain(order.id, created.providerId));
     }
   }
 
@@ -68,27 +79,39 @@ export class Payments {
     if (!record) {
       throw new BusinessError('not_found', 'Payment session has not been created');
     }
-    if (record.status === 'creating' && record.createdAt && Date.now() - record.createdAt > 60000) {
-      await this.repository.markUncertain(record.orderId);
-    }
-    if (record.provider !== 'cod' && record.status !== 'reversed') {
-      const gateway = this.gateway(record.provider);
-      if (gateway.available && (record.providerId || record.provider === 'liqpay')) {
-        try {
-          const event = await gateway.status(record);
-          if (event) {
-            await this.repository.reconcile(event);
-          }
-        } catch {
-          // A read failure never changes payment truth or recreates an invoice.
-        }
-      }
-    }
+    await this.refresh(record);
     const current = await this.repository.find(order.id);
     if (!current) {
       throw new Error('Payment session disappeared');
     }
     return this.publicSession(current);
+  }
+
+  async refresh(record: PaymentRecord): Promise<void> {
+    if (record.status === 'creating' && record.createdAt && Date.now() - record.createdAt > 60000) {
+      record = await this.repository.markUncertain(record.orderId);
+    }
+    if (record.provider === 'cod' || record.status === 'reversed' || record.closedUnpaid) {
+      return;
+    }
+    const gateway = this.gateway(record.provider);
+    if (!gateway.available || (!record.providerId && record.provider !== 'liqpay')) {
+      return;
+    }
+    try {
+      const event = await gateway.status(record);
+      if (
+        event &&
+        event.provider === record.provider &&
+        event.reference === record.reference &&
+        event.amount === record.amount &&
+        event.currency === 'UAH'
+      ) {
+        await this.repository.reconcile(event);
+      }
+    } catch {
+      // A failed read or mismatched provider record cannot release the reservation.
+    }
   }
 
   async webhook(
@@ -149,9 +172,13 @@ export class Payments {
     return {
       status: record.status,
       provider: record.provider,
-      ...(['pending', 'failed'].includes(record.status) && record.checkout
+      ...(['pending', 'failed'].includes(record.status) &&
+      record.checkout &&
+      !record.closedUnpaid &&
+      !record.cancelled
         ? { checkout: record.checkout }
         : {}),
+      ...(record.expiresAt ? { expiresAt: record.expiresAt } : {}),
     };
   }
 }

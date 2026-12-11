@@ -7,8 +7,9 @@ export interface PaymentRepository {
     orderId: string,
     providerId: string | undefined,
     checkout: Checkout,
+    expiresAt?: string,
   ): Promise<PaymentRecord>;
-  markUncertain(orderId: string): Promise<PaymentRecord>;
+  markUncertain(orderId: string, providerId?: string): Promise<PaymentRecord>;
   reconcile(event: PaymentEvent): Promise<void>;
 }
 
@@ -18,7 +19,7 @@ export interface PaymentGateway {
   create(input: {
     reference: string;
     amount: number;
-  }): Promise<{ providerId?: string; checkout: Checkout }>;
+  }): Promise<{ providerId?: string; checkout: Checkout; expiresAt?: string }>;
   status(record: PaymentRecord): Promise<PaymentEvent | undefined>;
   verifyWebhook(input: {
     raw?: Uint8Array;

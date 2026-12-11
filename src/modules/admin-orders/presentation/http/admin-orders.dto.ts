@@ -1,7 +1,25 @@
-import { Transform, type TransformFnParams } from 'class-transformer';
+import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import type { Customer } from '../../../orders/domain/order';
+import type { Size } from '../../../catalog/domain/product';
+import { inventorySizes } from '../../../inventory/application/inventory';
+import { CartItemRequestDto } from '../../../orders/presentation/http/create-order.dto';
 import { OrderReceiptResponseDto } from '../../../orders/presentation/http/order-receipt.dto';
 import type {
   AdminOrderDetail,
@@ -9,6 +27,8 @@ import type {
   AdminOrderPage,
   AdminOrderSummary,
   AdminOverview,
+  OrderReturn,
+  ReceiveOrderReturn,
 } from '../../application/admin-orders-store';
 import {
   fulfillmentStatuses,
@@ -121,6 +141,34 @@ class AdminOrderCustomerDto implements Customer {
 export class AdminOrderDetailDto extends AdminOrderSummaryDto implements AdminOrderDetail {
   @ApiProperty({ type: OrderReceiptResponseDto }) receipt!: OrderReceiptResponseDto;
   @ApiProperty({ type: AdminOrderCustomerDto }) customer!: AdminOrderCustomerDto;
+  @ApiPropertyOptional({ type: () => [AdminOrderReturnDto] }) returns?: AdminOrderReturnDto[];
+}
+
+class AdminOrderReturnDto implements OrderReturn {
+  @ApiProperty() productId!: string;
+  @ApiProperty({ enum: inventorySizes }) size!: Size;
+  @ApiProperty({ type: 'integer', minimum: 1 }) received!: number;
+  @ApiProperty({ type: 'integer', minimum: 0 }) sellable!: number;
+}
+
+class ReturnItemDto extends CartItemRequestDto {
+  @ApiProperty()
+  @IsBoolean()
+  sellable!: boolean;
+}
+
+export class ReceiveOrderReturnDto implements ReceiveOrderReturn {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  requestId!: string;
+
+  @ApiProperty({ type: [ReturnItemDto], minItems: 1, maxItems: 40 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(40)
+  @Type(() => ReturnItemDto)
+  @ValidateNested({ each: true })
+  items!: ReturnItemDto[];
 }
 
 export class AdminOrderPageDto implements AdminOrderPage {

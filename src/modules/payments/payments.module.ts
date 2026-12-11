@@ -8,24 +8,31 @@ import { PostgresPaymentsRepository } from './infrastructure/postgres-payments.r
 import { readPaymentConfig } from './infrastructure/payment-config';
 import { LiqPayGateway, MonobankGateway } from './infrastructure/providers';
 import { PaymentsController } from './presentation/http/payments.controller';
+import { PaymentReconciliationWorker } from './infrastructure/payment-reconciliation.worker';
 
 @Module({
   imports: [DatabaseModule, OrdersModule],
   controllers: [PaymentsController],
   providers: [
     {
+      provide: PostgresPaymentsRepository,
+      inject: [DATABASE],
+      useFactory: (database: DatabaseConnection) => new PostgresPaymentsRepository(database.pool),
+    },
+    {
       provide: Payments,
-      inject: [DATABASE, PAYABLE_ORDER_READER],
-      useFactory: (database: DatabaseConnection, orders: PayableOrderReader) => {
+      inject: [PostgresPaymentsRepository, PAYABLE_ORDER_READER],
+      useFactory: (repository: PostgresPaymentsRepository, orders: PayableOrderReader) => {
         const config = readPaymentConfig();
         return new Payments(
           orders,
-          new PostgresPaymentsRepository(database.pool),
+          repository,
           [new MonobankGateway(config), new LiqPayGateway(config)],
           config.testMode,
         );
       },
     },
+    PaymentReconciliationWorker,
   ],
 })
 export class PaymentsModule {}

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../../scripts/lib/test-database.mjs';
 import { openDatabase } from '../../../infrastructure/database/database';
+import { inventoryTransaction } from '../../inventory/infrastructure/inventory-transaction';
+import { PostgresInventory, reserveStock } from '../../inventory/infrastructure/postgres-inventory';
 import type { OrderReceipt } from '../../orders/domain/order';
 import type { PaymentRecord } from '../../payments/domain/payment';
 import { PostgresAdminOrdersStore } from './postgres-admin-orders.store';
@@ -10,6 +12,14 @@ async function fixture() {
   const target = await testDatabase();
   const database = await openDatabase({ url: target.url, poolSize: 5 });
   const orders = new PostgresAdminOrdersStore(database.pool);
+  await database.pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $1, $2)', [
+    'test',
+    { sizes: ['M'] },
+  ]);
+  await new PostgresInventory(database.pool).setPhysical('test', 'M', {
+    physical: 12,
+    expectedVersion: 0,
+  });
 
   async function seed({
     number = 'SYNTHETIC',
@@ -69,6 +79,11 @@ async function fixture() {
           { data: 'private-checkout' },
         ],
       );
+      if (status === 'placed' && ((payment === 'paid' && !testMode) || payment === 'cod_due')) {
+        await inventoryTransaction(database.pool, (client) =>
+          reserveStock(client, id, receipt.items),
+        );
+      }
     }
     return { id, receipt, customer, requestId };
   }

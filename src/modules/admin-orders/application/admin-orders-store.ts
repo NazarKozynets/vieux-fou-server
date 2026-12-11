@@ -1,4 +1,4 @@
-import type { Customer, OrderReceipt } from '../../orders/domain/order';
+import type { CartItem, Customer, OrderReceipt } from '../../orders/domain/order';
 import type { PaymentStatus } from '../../payments/domain/payment';
 import type { Fulfillment, FulfillmentStatus } from '../domain/fulfillment';
 
@@ -20,6 +20,17 @@ export interface AdminOrderSummary {
 export interface AdminOrderDetail extends AdminOrderSummary {
   receipt: OrderReceipt;
   customer: Customer;
+  returns?: OrderReturn[];
+}
+
+export interface OrderReturn extends Pick<CartItem, 'productId' | 'size'> {
+  received: number;
+  sellable: number;
+}
+
+export interface ReceiveOrderReturn {
+  requestId: string;
+  items: (CartItem & { sellable: boolean })[];
 }
 
 export interface AdminOrderListQuery {
@@ -49,5 +60,6 @@ export interface AdminOrdersStore {
   list(query: AdminOrderListQuery): Promise<AdminOrderPage>;
   get(id: string): Promise<AdminOrderDetail>;
   update(id: string, patch: Partial<Fulfillment>): Promise<AdminOrderDetail>;
+  receiveReturn(id: string, request: ReceiveOrderReturn): Promise<AdminOrderDetail>;
   overview(): Promise<AdminOverview>;
 }

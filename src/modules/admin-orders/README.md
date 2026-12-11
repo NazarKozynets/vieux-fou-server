@@ -22,4 +22,14 @@
 
 `PATCH /api/admin/orders/:id` accepts `status`, `trackingNumber`, or both. A tracking number can contain up to 40 ASCII letters, digits and hyphens and must begin with a letter or digit. Pass `null` to clear it before shipment. Tracking may be corrected through `shipped`. Shipping requires a tracking number and a placed purchase with a confirmed production bank payment or a `cod_due` payment row. Cancelled, delivered and returned orders keep their tracking value. A repeated status or tracking value is idempotent. Forbidden transitions return `409` and leave both fields intact.
 
-The migration stores fulfillment separately. A transaction locks the parent row to serialize owner updates, including the first edit. When dispatching, it also locks the payment row until the fulfillment transaction finishes. Fulfillment writes never alter saved order snapshots or payment records. Cancellation and return record warehouse decisions. Any financial refund or reconciliation follows the payment provider's process.
+Warehouse actions and payment reconciliation lock the same order row. Shipping also requires
+an exact reservation for every receipt line and a sufficient physical count. It subtracts the
+shipped quantity and ends those reservations together. Cancelling a COD or paid order releases
+stock. A cancelled order with an open or uncertain payment stays reserved until the bank
+settles the account. Financial refunds follow the payment provider's process.
+
+`POST /api/admin/orders/:id/returns` accepts a UUID `requestId` and receipt lines with
+`productId`, `size`, `quantity`, and `sellable`. Only shipped merchandise can be accepted.
+All received units count toward the shipped quantity limit. Sellable units increase the
+physical count once per request. A full receipt moves fulfillment to `returned`. An owner
+can read the totals per receipt line in the optional `returns` field of the order detail.

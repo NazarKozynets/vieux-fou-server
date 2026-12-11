@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../../scripts/lib/test-database.mjs';
 import { openDatabase } from '../../../infrastructure/database/database';
+import { PostgresInventory } from '../../inventory/infrastructure/postgres-inventory';
 import { Payments } from '../application/payments';
 import type { PayableOrder } from '../application/payable-order-reader';
 import type { PaymentGateway } from '../application/payment-ports';
@@ -21,9 +22,23 @@ async function fixture() {
     paymentMethod: 'monobank',
     country: 'UA',
   };
+  await database.pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $1, $2)', [
+    'fixture-tee',
+    { sizes: ['M'] },
+  ]);
+  await new PostgresInventory(database.pool).setPhysical('fixture-tee', 'M', {
+    physical: 1,
+    expectedVersion: 0,
+  });
   await database.pool.query(
     'INSERT INTO orders (id, request_id, fingerprint, receipt, customer, created_at) VALUES ($1, $2, $3, $4, $5, now())',
-    [order.id, order.requestId, 'synthetic', '{}', '{}'],
+    [
+      order.id,
+      order.requestId,
+      'synthetic',
+      { items: [{ productId: 'fixture-tee', size: 'M', quantity: 1 }] },
+      '{}',
+    ],
   );
   const repository = new PostgresPaymentsRepository(database.pool);
   const event: PaymentEvent = {
@@ -293,6 +308,46 @@ describe('real PostgreSQL payment creation and reconciliation', () => {
       await context.repository.reconcile(context.event);
       expect((await useCase.status(context.order.requestId)).status).toBe('paid');
       expect((await context.repository.find(context.order.id))?.providerId).toBe('invoice-one');
+    } finally {
+      await context.close();
+    }
+  });
+
+  it('keeps the known invoice ID for status recovery when both local attach attempts fail', async () => {
+    const context = await fixture();
+    try {
+      let attaches = 0;
+      let creates = 0;
+      class FailingAttach extends PostgresPaymentsRepository {
+        override async attach(): Promise<never> {
+          attaches++;
+          throw new Error('Synthetic persistence failure');
+        }
+      }
+      const bank = {
+        ...gateway(async () => {
+          creates++;
+          return {
+            providerId: context.event.providerId,
+            checkout: { kind: 'redirect', url: 'https://pay.mbnk.biz/invoice-one' },
+          };
+        }),
+        status: async (record: Parameters<PaymentGateway['status']>[0]) => {
+          expect(record.providerId).toBe(context.event.providerId);
+          return context.event;
+        },
+      };
+      const payments = new Payments(
+        { findByRequest: async () => context.order },
+        new FailingAttach(context.database.pool),
+        [bank],
+        false,
+      );
+      expect((await payments.session(context.order.requestId)).status).toBe(
+        'reconciliation_required',
+      );
+      expect((await payments.status(context.order.requestId)).status).toBe('paid');
+      expect({ creates, attaches }).toEqual({ creates: 1, attaches: 2 });
     } finally {
       await context.close();
     }

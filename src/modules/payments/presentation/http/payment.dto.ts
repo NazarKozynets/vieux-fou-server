@@ -59,6 +59,12 @@ export class PaymentSessionDto implements PaymentSession {
 
   @ApiPropertyOptional({ type: CheckoutDto })
   checkout?: CheckoutDto;
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Payment deadline confirmed by the provider.',
+  })
+  expiresAt?: string;
 }
 
 export class PaymentMethodDto {

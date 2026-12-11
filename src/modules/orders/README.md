@@ -10,7 +10,14 @@ For an existing request, compare normalized requested quantities/customer fields
 
 A receipt excludes customer contact/address data. Persistence stores receipt, customer and fingerprint as one complete record; failure must never return success or erase valid data. PostgreSQL uses parameterized queries and the shared pool. Preserve stored fingerprints when importing legacy data.
 
-Verify line merging, cumulative limits, changed customer/items, retry after product removal, concurrent winners, restart/replay and real database failures. Stock reservation and shipment creation are not implemented; future changes require explicit transaction/effect ownership, never repository hooks. For current payment ownership see [payments](../payments/README.md).
+For cash on delivery, the PostgreSQL adapter inserts the winning receipt, reserves every
+line, registers `cod_due`, and records the owner notification in one transaction. Online
+checkout saves the receipt first. The payment adapter reserves stock before the first
+bank request. All checkout retries compare against the original saved receipt. See
+[inventory](../inventory/README.md) and [payments](../payments/README.md).
+
+Verify line merging, cumulative limits, changed customer/items, retry after product removal,
+concurrent winners, restart/replay and real database failures.
 
 Purchase checkout supplies both paymentMethod and delivery IDs. Resolve an active
 courier branch before saving; replace client city/address labels with authoritative

@@ -19,6 +19,7 @@ export interface PaymentSession {
   status: PaymentStatus;
   provider: PaymentProvider;
   checkout?: Checkout;
+  expiresAt?: string;
 }
 
 export interface PaymentRecord extends PaymentSession {
@@ -29,6 +30,8 @@ export interface PaymentRecord extends PaymentSession {
   providerTime: number;
   testMode: boolean;
   createdAt?: number;
+  closedUnpaid?: boolean;
+  cancelled?: boolean;
 }
 
 export interface PaymentEvent {
@@ -40,6 +43,8 @@ export interface PaymentEvent {
   status: Exclude<PaymentStatus, 'creating' | 'cod_due'>;
   providerTime: number;
   currentAttemptVerified?: true;
+  closedUnpaid?: true;
+  expiresAt?: string;
 }
 
 export function toMinorUnits(total: number): number {

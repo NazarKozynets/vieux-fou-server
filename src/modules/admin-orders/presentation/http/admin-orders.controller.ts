@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Inject,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -29,6 +31,7 @@ import {
   AdminOrderPageDto,
   AdminOrderQueryDto,
   AdminOverviewDto,
+  ReceiveOrderReturnDto,
   UpdateAdminOrderDto,
 } from './admin-orders.dto';
 
@@ -70,6 +73,20 @@ export class AdminOrdersController {
     @Body() patch: UpdateAdminOrderDto,
   ): Promise<AdminOrderDetailDto> {
     return this.orders.update(id, patch);
+  }
+
+  @Post('orders/:id/returns')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'receiveAdminOrderReturn' })
+  @ApiOkResponse({ type: AdminOrderDetailDto })
+  @ApiBadRequestResponse({ type: HttpErrorResponseDto })
+  @ApiNotFoundResponse({ type: HttpErrorResponseDto })
+  @ApiConflictResponse({ type: HttpErrorResponseDto })
+  receiveReturn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() request: ReceiveOrderReturnDto,
+  ): Promise<AdminOrderDetailDto> {
+    return this.orders.receiveReturn(id, request);
   }
 
   @Get('overview')
