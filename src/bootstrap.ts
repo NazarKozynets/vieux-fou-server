@@ -11,6 +11,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { RequestHandler } from 'express';
 import type { Server } from 'node:http';
 import { writeLimiter } from './infrastructure/http/write-limiter';
+import { attachRealtime, RealtimeService } from './modules/notifications/realtime.service';
 
 export async function createApplication() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -66,6 +67,7 @@ export async function createApplication() {
   });
   app.enableShutdownHooks();
   const server: Server = app.getHttpServer();
+  attachRealtime(server, app.get(RealtimeService));
   server.headersTimeout = 10_000;
   server.requestTimeout = 15_000;
   return { app, config, document, adminDocument };

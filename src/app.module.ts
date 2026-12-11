@@ -9,6 +9,8 @@ import { DeliveryModule } from './modules/delivery/delivery.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { AdminCatalogModule } from './modules/admin-catalog/admin-catalog.module';
 import { AdminOrdersModule } from './modules/admin-orders/admin-orders.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 export const storeModules = [
   CatalogModule,
@@ -18,7 +20,13 @@ export const storeModules = [
   DeliveryModule,
   PaymentsModule,
 ];
-export const adminModules = [AdminAuthModule, AdminOrdersModule, AdminCatalogModule];
+export const adminModules = [
+  AdminAuthModule,
+  AdminOrdersModule,
+  AdminCatalogModule,
+  InventoryModule,
+  NotificationsModule,
+];
 
 @Module({
   imports: [RuntimeConfigModule, ...storeModules, ...adminModules],

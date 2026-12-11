@@ -282,6 +282,7 @@ export class LiqPayGateway implements PaymentGateway {
   constructor(
     private readonly config: PaymentConfig,
     private readonly http: typeof fetch = fetch,
+    private readonly now: () => number = Date.now,
   ) {
     this.available = Boolean(
       config.liqpayPublicKey && config.liqpayPrivateKey && config.secureUrls,
@@ -289,6 +290,9 @@ export class LiqPayGateway implements PaymentGateway {
   }
 
   async create(input: { reference: string; amount: number }) {
+    const expiresAt = new Date(
+      Math.floor(this.now() / 1000) * 1000 + 24 * 60 * 60 * 1000,
+    ).toISOString();
     const fields = this.signed({
       version: 7,
       public_key: this.config.liqpayPublicKey,
@@ -299,10 +303,12 @@ export class LiqPayGateway implements PaymentGateway {
       order_id: input.reference,
       server_url: `${this.config.publicApiUrl}/payments/webhooks/liqpay`,
       result_url: this.config.returnUrl,
+      expired_date: expiresAt.slice(0, 19).replace('T', ' '),
       ...(this.config.testMode ? { sandbox: 1 } : {}),
     });
     return {
       checkout: { kind: 'form' as const, url: 'https://www.liqpay.ua/api/3/checkout', fields },
+      expiresAt,
     };
   }
 

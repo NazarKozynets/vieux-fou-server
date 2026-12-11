@@ -53,6 +53,9 @@ describe('real PostgreSQL adapters and migrations', () => {
             { version: '004_admin_auth.sql' },
             { version: '005_admin_fulfillment.sql' },
             { version: '006_admin_catalog.sql' },
+            { version: '007_catalog_models.sql' },
+            { version: '008_inventory.sql' },
+            { version: '009_notifications.sql' },
           ]);
         } finally {
           await database.close();

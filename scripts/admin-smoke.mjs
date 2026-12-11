@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import pg from 'pg';
 import { testDatabase } from './lib/test-database.mjs';
@@ -14,14 +15,134 @@ const password = `Synthetic-owner-${randomUUID()}`;
 const adminHash = await createAdminPasswordHash(password);
 const target = await testDatabase();
 const pool = new pg.Pool({ connectionString: target.url, max: 1 });
+const product = {
+  slug: 'crm-smoke-knit',
+  name: 'Тестовий светр',
+  category: 'knit',
+  price: 1800,
+  color: 'Графіт',
+  colorHex: '#202e35',
+  image: '/images/catalog/synthetic.webp',
+  description: 'Товар для ізольованої перевірки',
+  composition: 'Умовний склад',
+  fit: 'Умовний крій',
+  sizes: ['M'],
+  active: true,
+};
+const legacyProduct = { ...product, id: 'crm-smoke-old-knit', slug: 'crm-smoke-old-knit' };
+const orderId = randomUUID();
+const requestId = randomUUID();
+const codId = randomUUID();
+const removedSizeCodId = randomUUID();
+const buyer = {
+  name: 'Тестовий покупець',
+  email: 'crm-smoke@example.test',
+  phone: '+380501234567',
+  city: 'Тестове місто',
+  address: 'Тестова адреса',
+};
+const receipt = {
+  id: orderId,
+  number: 'VF-CRM-SMOKE',
+  subtotal: product.price,
+  shipping: 0,
+  total: product.price,
+  currency: 'UAH',
+  status: 'placed',
+  paymentMethod: 'monobank',
+  items: [
+    {
+      productId: legacyProduct.id,
+      size: 'M',
+      quantity: 1,
+      name: product.name,
+      unitPrice: product.price,
+    },
+  ],
+  createdAt: new Date().toISOString(),
+};
 let app;
+
+async function seedLegacyCatalogAndOrders() {
+  const migrations = new URL(
+    '../src/infrastructure/database/migrations/postgres/',
+    import.meta.url,
+  );
+  const releases = (await readdir(migrations)).filter((file) => /^00[1-6]_.*\.sql$/.test(file));
+  assert.equal(releases.length, 6);
+  await pool.query(
+    'CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL)',
+  );
+  for (const version of releases.sort()) {
+    await pool.query(await readFile(new URL(version, migrations), 'utf8'));
+    await pool.query('INSERT INTO schema_migrations VALUES ($1, now())', [version]);
+  }
+  await pool.query('INSERT INTO catalog (id, slug, payload) VALUES ($1, $2, $3)', [
+    legacyProduct.id,
+    legacyProduct.slug,
+    JSON.stringify(legacyProduct),
+  ]);
+
+  const codReceipt = { ...receipt, id: codId, number: 'VF-CRM-COD', paymentMethod: 'cod' };
+  const fixtures = [
+    { receipt, requestId, buyer, status: 'paid', testMode: false },
+    {
+      receipt: codReceipt,
+      requestId: randomUUID(),
+      buyer: { ...buyer, name: 'Покупець COD' },
+      status: 'cod_due',
+      testMode: true,
+    },
+    {
+      receipt: {
+        ...codReceipt,
+        id: removedSizeCodId,
+        number: 'VF-CRM-OLD-SIZE',
+        items: [{ ...receipt.items[0], size: 'L' }],
+      },
+      requestId: randomUUID(),
+      buyer: { ...buyer, name: 'Покупець старого розміру' },
+    },
+  ];
+  for (const fixture of fixtures) {
+    await pool.query(
+      'INSERT INTO orders (id, request_id, fingerprint, receipt, customer, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+      [
+        fixture.receipt.id,
+        fixture.requestId,
+        'synthetic-crm-smoke',
+        fixture.receipt,
+        fixture.buyer,
+        receipt.createdAt,
+      ],
+    );
+    if (!fixture.status) {
+      continue;
+    }
+    await pool.query(
+      'INSERT INTO checkout_payments (order_id, reference, provider, amount, status, test_mode) VALUES ($1, $2, $3, $4, $5, $6)',
+      [
+        fixture.receipt.id,
+        fixture.receipt.number,
+        fixture.receipt.paymentMethod,
+        receipt.total * 100,
+        fixture.status,
+        fixture.testMode,
+      ],
+    );
+  }
+}
 
 try {
   Object.assign(process.env, {
     DATABASE_URL: target.url,
     ADMIN_ORIGIN: origin,
     ADMIN_PASSWORD_HASH: adminHash,
+    MONOBANK_TOKEN: '',
+    LIQPAY_PUBLIC_KEY: '',
+    LIQPAY_PRIVATE_KEY: '',
   });
+  await seedLegacyCatalogAndOrders();
 
   const created = await createApplication();
   app = created.app;
@@ -45,6 +166,8 @@ try {
     '/admin/overview',
     '/admin/orders',
     '/admin/catalog',
+    '/admin/inventory/vf-tee-01',
+    '/admin/notifications',
   ]) {
     assert.equal((await request(path)).status, 401, path);
   }
@@ -83,21 +206,6 @@ try {
   const cookie = sessionCookie.split(';', 1)[0];
   assert.equal((await request('/admin/auth/session', { cookie })).status, 200);
 
-  const product = {
-    slug: 'crm-smoke-knit',
-    name: 'Тестовий светр',
-    category: 'knit',
-    price: 1800,
-    color: 'Графіт',
-    colorHex: '#202e35',
-    image: '/images/catalog/synthetic.webp',
-    description: 'Товар для ізольованої перевірки',
-    composition: 'Умовний склад',
-    fit: 'Умовний крій',
-    sizes: ['M'],
-    active: true,
-  };
-
   const createProduct = await request('/admin/catalog', { method: 'POST', body: product, cookie });
   assert.equal(createProduct.status, 201);
   const { id: productId } = await createProduct.json();
@@ -115,36 +223,35 @@ try {
   assert.equal(forbidden.status, 403);
   assert.equal((await request(publicProductPath)).status, 200);
 
-  // A saved order is a fixture rather than a live checkout or provider request.
-  const orderId = randomUUID();
-  const requestId = randomUUID();
-  const buyer = {
-    name: 'Тестовий покупець',
-    email: 'crm-smoke@example.test',
-    phone: '+380501234567',
-    city: 'Тестове місто',
-    address: 'Тестова адреса',
+  const stockPath = `/admin/inventory/${legacyProduct.id}`;
+  const restoredSize = await request(`/admin/catalog/${legacyProduct.id}`, {
+    method: 'PATCH',
+    body: { ...product, slug: legacyProduct.slug, sizes: ['M', 'L'] },
+    cookie,
+  });
+  assert.equal(restoredSize.status, 200);
+  const migratedStock = await request(stockPath, { cookie });
+  assert.equal(migratedStock.status, 200);
+  const oldSize = (await migratedStock.json()).items.find((item) => item.size === 'L');
+  assert.equal(oldSize.physical, null);
+  assert.equal(oldSize.reserved, 1);
+  assert.equal(oldSize.available, 0);
+  const readStock = async () => {
+    const response = await request(stockPath, { cookie });
+    assert.equal(response.status, 200);
+    return (await response.json()).items.find((item) => item.size === 'M');
   };
-  const receipt = {
-    id: orderId,
-    number: 'VF-CRM-SMOKE',
-    subtotal: product.price,
-    shipping: 0,
-    total: product.price,
-    currency: 'UAH',
-    status: 'placed',
-    paymentMethod: 'monobank',
-    items: [{ productId, size: 'M', quantity: 1, name: product.name, unitPrice: product.price }],
-    createdAt: new Date().toISOString(),
-  };
-  await pool.query(
-    'INSERT INTO orders (id, request_id, fingerprint, receipt, customer, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
-    [orderId, requestId, 'synthetic-crm-smoke', receipt, buyer, receipt.createdAt],
-  );
-  await pool.query(
-    "INSERT INTO checkout_payments (order_id, reference, provider, amount, status, test_mode) VALUES ($1, $2, 'monobank', $3, 'paid', false)",
-    [orderId, 'synthetic-crm-smoke', product.price * 100],
-  );
+  const initial = await readStock();
+  assert.equal(initial.physical, null);
+  assert.equal(initial.reserved, 2);
+  assert.equal(initial.available, 0);
+  const configured = await request(stockPath + '/M', {
+    method: 'PATCH',
+    body: { physical: 2, expectedVersion: initial.version },
+    cookie,
+  });
+  assert.equal(configured.status, 200);
+  assert.equal((await configured.json()).available, 0);
 
   const list = await request('/admin/orders?q=VF-CRM-SMOKE&payment=paid', { cookie });
   assert.equal(list.status, 200);
@@ -191,18 +298,8 @@ try {
   });
   assert.equal(shipped.status, 200);
   assert.equal((await shipped.json()).trackingNumber, 'SYNTHETIC-0001');
-
-  const codId = randomUUID();
-  const codReceipt = { ...receipt, id: codId, number: 'VF-CRM-COD', paymentMethod: 'cod' };
-  await pool.query(
-    'INSERT INTO orders (id, request_id, fingerprint, receipt, customer, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
-    [codId, randomUUID(), 'synthetic-crm-cod', codReceipt, buyer, receipt.createdAt],
-  );
-  // Existing COD sessions can carry the historical global bank test flag.
-  await pool.query(
-    "INSERT INTO checkout_payments (order_id, reference, provider, amount, status, test_mode) VALUES ($1, $2, 'cod', $3, 'cod_due', true)",
-    [codId, 'synthetic-crm-cod', product.price * 100],
-  );
+  assert.equal((await readStock()).physical, 1);
+  assert.equal((await readStock()).reserved, 1);
   const codPath = `/admin/orders/${codId}`;
   const cod = await request(codPath, { cookie });
   assert.equal(cod.status, 200);
@@ -222,9 +319,26 @@ try {
   const overview = await request('/admin/overview', { cookie });
   assert.equal(overview.status, 200);
   const stats = await overview.json();
-  assert.equal(stats.orderCount, 2);
+  assert.equal(stats.orderCount, 3);
   assert.equal(stats.paidOrderCount, 1);
   assert.equal(stats.paidTotal, product.price);
+  assert.equal((await readStock()).physical, 0);
+  assert.equal((await readStock()).reserved, 0);
+
+  const returnBody = {
+    requestId: randomUUID(),
+    items: [{ productId: legacyProduct.id, size: 'M', quantity: 1, sellable: true }],
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const accepted = await request(orderPath + '/returns', {
+      method: 'POST',
+      body: returnBody,
+      cookie,
+    });
+    assert.ok(accepted.status === 200 || accepted.status === 201);
+  }
+  assert.equal((await readStock()).physical, 1);
+  assert.equal((await readStock()).available, 1);
 
   const hidden = await request(`/admin/catalog/${productId}`, {
     method: 'PATCH',
@@ -241,7 +355,7 @@ try {
   assert.equal(logout.status, 204);
   assert.equal((await request(orderPath, { cookie })).status, 401);
   console.log(
-    'Admin sign-in, order fulfillment, catalog persistence and public snapshot replay passed',
+    'Admin sign-in, legacy stock migration, order fulfillment, idempotent return and receipt replay passed',
   );
 } finally {
   try {

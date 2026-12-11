@@ -999,6 +999,59 @@
   "servers": [],
   "components": {
     "schemas": {
+      "SizeMeasurementResponseDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "widthCm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "lengthCm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "size",
+          "widthCm",
+          "lengthCm"
+        ]
+      },
+      "SizeAvailabilityResponseDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "available": {
+            "type": "boolean",
+            "description": "The size has configured stock and at least one available unit"
+          }
+        },
+        "required": [
+          "size",
+          "available"
+        ]
+      },
       "ProductResponseDto": {
         "type": "object",
         "properties": {
@@ -1064,6 +1117,24 @@
           },
           "tag": {
             "type": "string"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SizeMeasurementResponseDto"
+            }
+          },
+          "availability": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SizeAvailabilityResponseDto"
+            }
           }
         },
         "required": [
@@ -1735,6 +1806,11 @@
           },
           "checkout": {
             "$ref": "#/components/schemas/CheckoutDto"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Payment deadline confirmed by the provider."
           }
         },
         "required": [
